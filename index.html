@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+</head>
+<body>
+<title>Birthday Quest</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a 9-year-old's birthday adventure, loud and happy
+   IDEA a sticker-book quest log: chunky outlined cards, badges earned per present
+   PICTURE the current quest card, drawn big with its world's badge; the house map in admin
+   COLOUR sky blue ground, ink navy outlines, sunshine yellow, hot pink, grass green; each stop wears its world's colour
+   TYPE Lilita One + Nunito
+   LAYOUT phone only: one column, max 480px, sticky progress trail on top */
+:root{color-scheme:light;--btn:#7a3ff0;--sky:#13b8a6;--sky2:#0e9e8f;--ink:#1d1a39;--sun:#ffd23f;--pink:#ff4d8d;--grass:#2ec27e;--paper:#fffdf5;--mute:#5b5878}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sky);background-image:radial-gradient(rgba(255,255,255,.16) 2px,transparent 2.5px);background-size:22px 22px;color:var(--ink);font:600 17px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+#app{max-width:480px;margin:0 auto;min-height:100%;padding:6px max(16px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));position:relative}
+h1,h2,h3,.disp{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;letter-spacing:.01em;line-height:1.05;margin:0}
+.card{background:var(--paper);border:4px solid var(--ink);border-radius:22px;box-shadow:0 6px 0 var(--ink);padding:18px;margin-top:16px;position:relative}
+button,.btn{font:inherit;font-family:"Lilita One",sans-serif;font-size:20px;border:4px solid var(--ink);border-radius:18px;background:var(--sun);color:var(--ink);padding:12px 18px;box-shadow:0 5px 0 var(--ink);cursor:pointer;min-height:54px;touch-action:manipulation;transition:transform .08s,box-shadow .08s}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+button.small{font-size:16px;min-height:44px;padding:8px 12px;border-width:3px;border-radius:14px;box-shadow:0 3px 0 var(--ink)}
+button.ghost{background:#fff}
+button.pink{background:var(--btn);color:#fff}
+button.green{background:var(--grass);color:#fff}
+button.wide{width:100%}
+button[disabled]{opacity:.45}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 auto}
+.muted{color:var(--mute);font-size:15px}
+input,textarea,select{font:600 16px Nunito,sans-serif;width:100%;border:3px solid var(--ink);border-radius:12px;padding:10px 12px;background:#fff;color:var(--ink)}
+textarea{min-height:84px;resize:vertical}
+label{display:block;font-weight:900;margin:12px 0 4px;font-size:15px}
+/* top trail */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;align-items:center;gap:10px;padding:8px 0}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--sky);z-index:6}
+.trail{flex:1;display:flex;gap:6px;background:#fff;border:3px solid var(--ink);border-radius:999px;padding:6px 8px}
+.dot{flex:1;height:14px;border-radius:99px;background:#dcdaf0;border:2px solid var(--ink)}
+.dot.on{background:var(--sun)}
+.dot.cur{background:var(--pink)}
+.homebtn{width:48px;height:48px;min-height:48px;padding:0;border-radius:50%;font-size:22px;background:#fff;box-shadow:0 3px 0 var(--ink);border-width:3px}
+/* intro */
+.homewrap{display:flex;flex-direction:column;justify-content:space-evenly;min-height:calc(100vh - 112px);min-height:calc(100svh - 112px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));padding-bottom:12px}
+.hero{display:contents;text-align:center;color:#fff}
+.homewrap .lvl{align-self:center;margin-top:0}
+.homewrap .floaters{margin:0}
+.homewrap h1{text-align:center;color:#fff}
+.hero h1{font-size:clamp(34px,11.5vw,60px);text-shadow:none;-webkit-text-stroke:2px var(--ink)}
+.hero h1 span{display:inline-block}
+.hero h1 .w{white-space:nowrap;display:inline}
+.lvl{display:inline-flex;align-items:center;gap:8px;margin-top:14px;background:var(--sun);color:var(--ink);border:0;border-radius:999px;padding:8px 20px;font-family:"Lilita One";font-size:22px;letter-spacing:.03em;transform:rotate(-4deg);cursor:pointer}
+.lvl b{font-weight:400;font-size:34px;line-height:1;color:var(--pink);-webkit-text-stroke:1.5px var(--ink)}
+.lvl .st{display:inline-block;color:var(--pink);font-size:22px;-webkit-text-stroke:1px var(--ink)}
+.floaters{position:relative;height:150px;margin:18px 0 6px}
+.floaters>div{position:absolute;width:64px;height:64px}
+.floaters .ic{display:block;width:64px;height:64px}
+/* quest card */
+.banner{display:flex;align-items:center;gap:12px;margin:-18px -18px 12px;padding:10px 16px;border-bottom:4px solid var(--ink);border-radius:18px 18px 0 0;color:#fff}
+.banner .ic{width:56px;height:56px;flex:none;filter:drop-shadow(0 3px 0 rgba(0,0,0,.35))}
+.banner h2{font-size:26px;text-shadow:0 2px 0 var(--ink)}
+.banner small{display:block;font-weight:900;font-size:14px;opacity:.95}
+.q{font-family:"Lilita One";font-size:28px;line-height:1.12;margin:0 0 12px}
+.choices{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.choices button{background:#fff;font-size:34px;line-height:1.05;min-height:82px;padding:4px 10px;border-radius:20px;box-shadow:0 4px 0 var(--ink);overflow-wrap:anywhere}
+.choices button{color:#fff;text-shadow:0 2px 0 var(--ink)}
+.choices button:nth-child(4n+1){background:#3a86ff}
+.choices button:nth-child(4n+2){background:#ef476f}
+.choices button:nth-child(4n+3){background:#06a77d}
+.choices button:nth-child(4n+4){background:#f78c1f}
+.choices button.bad{background:#e4e2ee;color:#8a87a6;text-decoration:line-through;text-shadow:none}
+.choices button.good{background:var(--grass);color:#fff;outline:5px solid var(--sun);outline-offset:2px}
+.clue{font-family:"Lilita One";font-size:28px;line-height:1.2;margin:6px 0 4px}
+.scroll{background:#fff6d6;border:3px dashed var(--ink);border-radius:16px;padding:16px}
+.hint{margin-top:14px;background:#eaf2ff;border:3px solid var(--ink);border-radius:14px;padding:12px}
+.stack{display:grid;gap:12px;margin-top:16px}
+/* map */
+.map{position:relative;border:4px solid var(--ink);border-radius:18px;overflow:hidden;background:#fff;touch-action:manipulation}
+.map>img,.map>svg{display:block;width:100%;height:auto}
+.pin{position:absolute;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;border:3px solid var(--ink);display:grid;place-items:center;font-family:"Lilita One";font-size:18px;color:#fff;text-shadow:0 1px 0 var(--ink);box-shadow:0 3px 0 var(--ink);cursor:pointer}
+.pin.done{opacity:.55}
+.pulse{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:rgba(255,77,141,.35);border:4px solid var(--pink);pointer-events:none}
+.tabs{display:flex;gap:8px;margin:8px 0 8px}
+.tabs button{flex:1;font-size:17px;min-height:36px;background:#fff;color:#8a87a6;border-width:2px;border-color:#c9c6dd;box-shadow:none}
+.tabs button.on{background:#ece8f7;color:var(--ink);border-color:var(--ink)}
+/* admin list */
+.stop{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:2px dashed #cfcce3}
+.stop:first-child{border-top:0}
+.num{width:36px;height:36px;flex:none;border-radius:50%;border:3px solid var(--ink);display:grid;place-items:center;font-family:"Lilita One";color:#fff}
+.stop .t{flex:1}
+.stop .t b{display:block;line-height:1.2}
+.stop .t span{font-size:13px;color:var(--mute)}
+.stop button{min-height:40px;width:40px;padding:0;font-size:16px}
+.tag{display:inline-block;font-size:12px;font-weight:900;padding:1px 8px;border-radius:99px;border:2px solid var(--ink);background:var(--sun)}
+.tag.g{background:var(--grass);color:#fff}
+/* sheet + overlay */
+.veil{position:fixed;inset:0;background:rgba(29,26,57,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--paper);width:100%;max-width:480px;max-height:92%;overflow:auto;border:4px solid var(--ink);border-bottom:0;border-radius:24px 24px 0 0;padding:18px 16px calc(24px + env(safe-area-inset-bottom,0px))}
+.sheet h3{font-size:26px}
+.ch{display:flex;gap:8px;align-items:center;margin-top:6px}
+.ch input[type=radio]{width:26px;height:26px;flex:none;accent-color:var(--grass)}
+.party{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(29,26,57,.6)}
+.party .card{max-width:440px;width:100%;text-align:center}
+.party h2{font-size:38px;color:var(--pink);-webkit-text-stroke:1.5px var(--ink)}
+.badge{width:130px;height:130px;margin:6px auto 4px}
+.conf{position:fixed;top:-20px;width:12px;height:18px;z-index:40;pointer-events:none;border:2px solid var(--ink);border-radius:3px}
+.pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.pinpad button{font-size:28px;min-height:64px;background:#fff}
+.pinshow{font-family:"Lilita One";font-size:40px;letter-spacing:.3em;text-align:center;min-height:50px}
+.badges{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.badges .ic{width:100%;aspect-ratio:1}
+.note{background:#fff;border:3px solid var(--ink);border-radius:14px;padding:10px 12px;margin-top:10px;font-size:15px}
+.shake{animation:none}
+.word{display:flex;gap:3px;justify-content:center;flex-wrap:wrap;margin:12px 0 0}
+.word span{width:26px;height:34px;border:3px solid var(--ink);border-radius:8px;display:grid;place-items:center;font-family:"Lilita One";font-size:19px;background:#e4e2ee;color:#8a87a6}
+.word span.on{background:#b9f3ff;color:var(--ink)}
+.task{margin-top:14px;background:#ffe3ef;border:3px dashed var(--pink);border-radius:14px;padding:12px;font-size:18px}
+.crys{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:12px 0}
+.crys .ic{width:30px;height:30px}
+.dot.checkpoint{border-radius:4px}
+.dot.checkpoint.on{background:#6ee7ff}
+.dot.grand{flex:2.5;background:repeating-linear-gradient(90deg,#ff4d8d 0 8px,#ffd23f 8px 16px)}
+.dot.grand.on{background:var(--grass)}
+.pin.checkpoint{border-radius:10px}
+.pin.grand{border-radius:10px;width:46px;height:46px;margin:-23px 0 0 -23px;font-size:22px}
+.jpath{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.youmark{position:absolute;transform:translate(-50%,-160%);background:var(--sun);border:3px solid var(--ink);border-radius:10px;padding:0 7px;font-family:"Lilita One";font-size:15px;pointer-events:none;white-space:nowrap;z-index:2}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;text-align:center}
+.stats>div{background:#fff;border:3px solid var(--ink);border-radius:14px;padding:6px 4px}
+.stats b{display:block;font-family:"Lilita One";font-size:30px;line-height:1.1;color:var(--pink)}
+.stats span{font-size:13px;font-weight:900}
+.top{flex-wrap:wrap;row-gap:8px;background:var(--sky);margin-inline:-4px;padding-inline:4px}
+.top .trail{flex:1 1 100%}
+.seg{display:flex;background:#fff;border:3px solid var(--ink);border-radius:999px;padding:3px;box-shadow:0 3px 0 var(--ink)}
+.seg button{border:0;box-shadow:none;min-height:40px;padding:4px 14px;font-size:17px;border-radius:999px;background:transparent}
+.seg button.call{background:var(--sun);color:var(--ink)}
+.intro-box{background:#fff6d6;border:3px dashed var(--ink);border-radius:16px;padding:8px 12px;margin-bottom:4px;font-size:18px}
+.intro-box p{margin:2px 0}
+.seg button.on{background:var(--btn);color:#fff}
+.seg button:active{transform:none}
+.spacer{flex:1}
+.splash{min-height:calc(100vh - 40px);min-height:calc(100svh - 40px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;justify-content:space-evenly;align-items:center;text-align:center;color:#fff}
+.sp-top{font-family:"Lilita One";font-size:clamp(40px,13vw,60px);line-height:1.05;margin:0;text-shadow:0 5px 0 var(--ink);-webkit-text-stroke:2px var(--ink)}
+.sp-top span{display:inline-block}
+.sp-sub{font-weight:900;font-size:24px;line-height:1.25;margin:0;text-shadow:0 2px 0 var(--ink)}
+.sp-gift{width:min(62vw,240px);height:auto;aspect-ratio:84/94;overflow:visible;cursor:pointer}
+@media (max-height:720px){.q{font-size:24px;margin-bottom:10px}.choices{gap:6px}.choices button{font-size:32px;min-height:70px}.banner .ic{width:44px;height:44px}.banner h2{font-size:22px}.card{padding:14px;margin-top:10px}.banner{margin:-14px -14px 10px}}
+@media (max-height:700px){#ggift{width:96px!important;height:96px!important;margin:0 auto!important}.crys{margin:6px 0}}
+.codewrap{position:relative}
+.codewrap::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:34px;margin:-17px 0 0 -2px;border-radius:2px;background:var(--btn);animation:blink 1s steps(1) infinite;pointer-events:none}
+.codewrap.typed::after{display:none}
+@keyframes blink{50%{opacity:0}}
+.top #home{background:transparent;border-color:transparent;box-shadow:none;color:#fff;opacity:.7;font-size:20px}
+.pgroup{margin:10px 0 4px;font-weight:900;font-size:14px;color:var(--mute)}
+.pals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+button.pal{font-family:Nunito,sans-serif;font-weight:900;font-size:14px;min-height:0;padding:6px;border:2px solid #c9c6dd;border-radius:12px;box-shadow:none;background:#fff;text-align:left}
+button.pal.on{border-color:var(--ink);box-shadow:0 0 0 3px var(--btn)}
+.sw{display:flex;height:28px;border-radius:8px;overflow:hidden;margin-bottom:4px;border:2px solid var(--ink)}
+.sw i{flex:1}
+</style>
+
+<div id="app"><div class="card" style="margin-top:40px;text-align:center"><h2>Loading the quest…</h2><p class="muted" id="loadmsg">Getting the map ready.</p></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script>
+{
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const G = window.gsap || {to(){},from(){},fromTo(){},set(){},timeline(){return{to(){return this},from(){return this},fromTo(){return this}}}};
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => 's' + Math.random().toString(36).slice(2, 9);
+
+/* ---------- original theme icons (no franchise art) ---------- */
+const ICONS = {
+  minecraft:`<svg class="ic" viewBox="0 0 64 64"><path d="M32 6 58 19 32 32 6 19Z" fill="#6fd14a" stroke="#1d1a39" stroke-width="3" stroke-linejoin="round"/><path d="M6 19 32 32v26L6 45Z" fill="#9b6a3c" stroke="#1d1a39" stroke-width="3" stroke-linejoin="round"/><path d="M58 19 32 32v26l26-13Z" fill="#7a4f2a" stroke="#1d1a39" stroke-width="3" stroke-linejoin="round"/><path d="M6 19l26 13 26-13v6L32 38 6 25Z" fill="#4caa2f"/><rect x="12" y="34" width="5" height="5" fill="#6b4523"/><rect x="21" y="42" width="5" height="5" fill="#6b4523"/><rect x="43" y="40" width="5" height="5" fill="#5a3a1c"/></svg>`,
+  pokemon:`<svg class="ic" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="#ffcb05" stroke="#1d1a39" stroke-width="3"/><path d="M36 8 18 36h12l-4 20 20-30H34Z" fill="#fff" stroke="#1d1a39" stroke-width="3" stroke-linejoin="round"/></svg>`,
+  lego:`<svg class="ic" viewBox="0 0 64 64"><rect x="6" y="26" width="52" height="30" rx="4" fill="#e3000b" stroke="#1d1a39" stroke-width="3"/><g fill="#ff3b3b" stroke="#1d1a39" stroke-width="3"><rect x="12" y="15" width="16" height="12" rx="3"/><rect x="36" y="15" width="16" height="12" rx="3"/></g><rect x="10" y="30" width="44" height="5" rx="2" fill="#ff6b6b"/></svg>`,
+  dogman:`<svg class="ic" viewBox="0 0 64 64"><path d="M14 14c-8 2-10 18-4 24l8-6Z M50 14c8 2 10 18 4 24l-8-6Z" fill="#7a4f2a" stroke="#1d1a39" stroke-width="3" stroke-linejoin="round"/><circle cx="32" cy="34" r="20" fill="#f2c48d" stroke="#1d1a39" stroke-width="3"/><path d="M14 22h36l-4-10H18Z" fill="#1f5fbf" stroke="#1d1a39" stroke-width="3" stroke-linejoin="round"/><circle cx="32" cy="16" r="3" fill="#ffd23f"/><circle cx="25" cy="32" r="3" fill="#1d1a39"/><circle cx="39" cy="32" r="3" fill="#1d1a39"/><ellipse cx="32" cy="41" rx="5" ry="3.5" fill="#1d1a39"/><path d="M27 47q5 4 10 0" fill="none" stroke="#1d1a39" stroke-width="3" stroke-linecap="round"/></svg>`,
+  wof:`<svg class="ic" viewBox="0 0 64 64"><path d="M8 50C10 26 26 10 56 8 50 16 52 22 58 26 48 28 48 34 54 40 44 40 40 46 44 54 32 48 20 50 8 50Z" fill="#8a4dff" stroke="#1d1a39" stroke-width="3" stroke-linejoin="round"/><path d="M14 46C22 34 34 22 50 14M20 48C28 40 38 34 50 30M28 50c6-4 12-6 20-8" fill="none" stroke="#c9a8ff" stroke-width="3" stroke-linecap="round"/></svg>`,
+  warriors:`<svg class="ic" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="#2d6a4f" stroke="#1d1a39" stroke-width="3"/><g fill="#ff9f1c" stroke="#1d1a39" stroke-width="2.5"><ellipse cx="32" cy="40" rx="11" ry="9"/><ellipse cx="18" cy="28" rx="5" ry="6.5"/><ellipse cx="26" cy="20" rx="5" ry="6.5"/><ellipse cx="38" cy="20" rx="5" ry="6.5"/><ellipse cx="46" cy="28" rx="5" ry="6.5"/></g></svg>`,
+  party:`<svg class="ic" viewBox="0 0 64 64"><path d="M32 4l8 17 18 2-13 13 4 19-17-9-17 9 4-19L6 23l18-2Z" fill="#ffd23f" stroke="#1d1a39" stroke-width="3" stroke-linejoin="round"/><text x="32" y="43" text-anchor="middle" font-family="Lilita One" font-size="22" fill="#ff4d8d" stroke="#1d1a39" stroke-width="1">9</text></svg>`
+};
+ICONS.crystal = `<svg class="ic" viewBox="0 0 64 64"><path d="M20 6h24l14 18-26 36L6 24Z" fill="#6ee7ff" stroke="#1d1a39" stroke-width="3" stroke-linejoin="round"/><path d="M6 24h52L32 60Z" fill="#35c3ea"/><path d="M6 24h52M20 6l-4 18 16 36 16-36-4-18M6 24 32 6l26 18" fill="none" stroke="#1d1a39" stroke-width="2" stroke-linejoin="round"/><path d="M6 24h52L32 60 6 24 20 6h24l14 18" fill="none" stroke="#1d1a39" stroke-width="3" stroke-linejoin="round"/><path d="M23 11l-3 9" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`;
+ICONS.gift = `<svg class="ic" viewBox="0 0 64 64"><rect x="8" y="26" width="48" height="32" rx="4" fill="#ff4d8d" stroke="#1d1a39" stroke-width="3"/><rect x="5" y="18" width="54" height="12" rx="4" fill="#ff77a8" stroke="#1d1a39" stroke-width="3"/><rect x="28" y="18" width="8" height="40" fill="#ffd23f" stroke="#1d1a39" stroke-width="3"/><path d="M32 18c-6-12-20-12-16-2 2 4 10 3 16 2Zm0 0c6-12 20-12 16-2-2 4-10 3-16 2Z" fill="#ffd23f" stroke="#1d1a39" stroke-width="3" stroke-linejoin="round"/></svg>`;
+const THEMES = {
+  minecraft:{name:'Minecraft',c:'#4caa2f',prize:'Diamond'},
+  pokemon:{name:'Pokémon',c:'#e3350d',prize:'Gym badge'},
+  lego:{name:'LEGO',c:'#d10a10',prize:'Golden brick'},
+  dogman:{name:'Dog Man',c:'#1f5fbf',prize:'Supa Buddy star'},
+  wof:{name:'Wings of Fire',c:'#7a3ff0',prize:'Dragon scale'},
+  warriors:{name:'Warrior Cats',c:'#2d6a4f',prize:'Clan feather'},
+  party:{name:'Birthday',c:'#ff4d8d',prize:'Birthday star'}
+};
+const th = k => THEMES[k] || THEMES.party;
+
+/* ---------- built-in sample maps (replace with your own in Parents mode) ---------- */
+const MAPS = {
+  apartment:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMTAwIDc2MCI+PHJlY3Qgd2lkdGg9IjExMDAiIGhlaWdodD0iNzYwIiBmaWxsPSIjZmJmOGYxIi8+PHJlY3QgeD0iMjAiIHk9IjIwIiB3aWR0aD0iMzAwIiBoZWlnaHQ9IjI2MCIgZmlsbD0iI2U5ZTRmZiIgc3Ryb2tlPSIjMmIyYjNhIiBzdHJva2Utd2lkdGg9IjgiLz48dGV4dCB4PSIxNzAiIHk9IjE1OCIgZm9udC1zaXplPSIyNiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMyYjJiM2EiPlBhcmVudHMnIHJvb208L3RleHQ+PHJlY3QgeD0iMzIwIiB5PSIyMCIgd2lkdGg9IjE4MCIgaGVpZ2h0PSIxNjAiIGZpbGw9IiNkZmY0ZmYiIHN0cm9rZT0iIzJiMmIzYSIgc3Ryb2tlLXdpZHRoPSI4Ii8+PHRleHQgeD0iNDEwIiB5PSIxMDgiIGZvbnQtc2l6ZT0iMjYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJBcmlhbCxzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMmIyYjNhIj5CYXRocm9vbSAxPC90ZXh0PjxyZWN0IHg9IjMyMCIgeT0iMTgwIiB3aWR0aD0iMTgwIiBoZWlnaHQ9IjEwMCIgZmlsbD0iI2ZmZjFkNiIgc3Ryb2tlPSIjMmIyYjNhIiBzdHJva2Utd2lkdGg9IjgiLz48dGV4dCB4PSI0MTAiIHk9IjIzOCIgZm9udC1zaXplPSIyNiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMyYjJiM2EiPkxpbmVuIGNsb3NldDwvdGV4dD48cmVjdCB4PSI1MDAiIHk9IjIwIiB3aWR0aD0iMjgwIiBoZWlnaHQ9IjI2MCIgZmlsbD0iI2ZmZTNlYyIgc3Ryb2tlPSIjMmIyYjNhIiBzdHJva2Utd2lkdGg9IjgiLz48dGV4dCB4PSI2NDAiIHk9IjE0NiIgZm9udC1zaXplPSIyNiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMyYjJiM2EiPktpZCdzIHJvb208L3RleHQ+PHRleHQgeD0iNjQwIiB5PSIxNzQiIGZvbnQtc2l6ZT0iMTgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJBcmlhbCxzYW5zLXNlcmlmIiBmaWxsPSIjNTU1Ij4obm8gaGlkaW5nIGhlcmUhKTwvdGV4dD48cmVjdCB4PSI3ODAiIHk9IjIwIiB3aWR0aD0iMzAwIiBoZWlnaHQ9IjI2MCIgZmlsbD0iI2U3ZjdlNCIgc3Ryb2tlPSIjMmIyYjNhIiBzdHJva2Utd2lkdGg9IjgiLz48dGV4dCB4PSI5MzAiIHk9IjE1OCIgZm9udC1zaXplPSIyNiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMyYjJiM2EiPkd1ZXN0IHJvb208L3RleHQ+PHJlY3QgeD0iMjAiIHk9IjI4MCIgd2lkdGg9IjQyMCIgaGVpZ2h0PSIyMjAiIGZpbGw9IiNmZmY3ZDEiIHN0cm9rZT0iIzJiMmIzYSIgc3Ryb2tlLXdpZHRoPSI4Ii8+PHRleHQgeD0iMjMwIiB5PSIzOTgiIGZvbnQtc2l6ZT0iMjYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJBcmlhbCxzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMmIyYjNhIj5LaXRjaGVuPC90ZXh0PjxyZWN0IHg9IjIwIiB5PSIyODAiIHdpZHRoPSIxMTAiIGhlaWdodD0iMTAwIiBmaWxsPSIjZmZlOWMyIiBzdHJva2U9IiMyYjJiM2EiIHN0cm9rZS13aWR0aD0iOCIvPjx0ZXh0IHg9Ijc1IiB5PSIzMzgiIGZvbnQtc2l6ZT0iMjAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJBcmlhbCxzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMmIyYjNhIj5QYW50cnk8L3RleHQ+PHJlY3QgeD0iNDQwIiB5PSIyODAiIHdpZHRoPSIxNzAiIGhlaWdodD0iMTEwIiBmaWxsPSIjZTNmMGZmIiBzdHJva2U9IiMyYjJiM2EiIHN0cm9rZS13aWR0aD0iOCIvPjx0ZXh0IHg9IjUyNSIgeT0iMzQzIiBmb250LXNpemU9IjI2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwsc2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzJiMmIzYSI+TGF1bmRyeTwvdGV4dD48cmVjdCB4PSI0NDAiIHk9IjM5MCIgd2lkdGg9IjE3MCIgaGVpZ2h0PSIxMTAiIGZpbGw9IiNkZmY0ZmYiIHN0cm9rZT0iIzJiMmIzYSIgc3Ryb2tlLXdpZHRoPSI4Ii8+PHRleHQgeD0iNTI1IiB5PSI0NTMiIGZvbnQtc2l6ZT0iMjYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJBcmlhbCxzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMmIyYjNhIj5CYXRocm9vbSAyPC90ZXh0PjxyZWN0IHg9IjYxMCIgeT0iMjgwIiB3aWR0aD0iMTcwIiBoZWlnaHQ9IjIyMCIgZmlsbD0iI2YzZWNlMiIgc3Ryb2tlPSIjMmIyYjNhIiBzdHJva2Utd2lkdGg9IjgiLz48dGV4dCB4PSI2OTUiIHk9IjM4NiIgZm9udC1zaXplPSIyNiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMyYjJiM2EiPkVudHJ5PC90ZXh0Pjx0ZXh0IHg9IjY5NSIgeT0iNDE0IiBmb250LXNpemU9IjE4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwsc2Fucy1zZXJpZiIgZmlsbD0iIzU1NSI+ZnJvbnQgZG9vcjwvdGV4dD48cmVjdCB4PSI3ODAiIHk9IjI4MCIgd2lkdGg9IjMwMCIgaGVpZ2h0PSIyMjAiIGZpbGw9IiNlOWU0ZmYiIHN0cm9rZT0iIzJiMmIzYSIgc3Ryb2tlLXdpZHRoPSI4Ii8+PHRleHQgeD0iOTMwIiB5PSIzOTgiIGZvbnQtc2l6ZT0iMjYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJBcmlhbCxzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMmIyYjNhIj5PZmZpY2U8L3RleHQ+PHJlY3QgeD0iMjAiIHk9IjUwMCIgd2lkdGg9IjYyMCIgaGVpZ2h0PSIxODAiIGZpbGw9IiNlNGY2ZjEiIHN0cm9rZT0iIzJiMmIzYSIgc3Ryb2tlLXdpZHRoPSI4Ii8+PHRleHQgeD0iMzMwIiB5PSI1OTgiIGZvbnQtc2l6ZT0iMjYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJBcmlhbCxzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMmIyYjNhIj5MaXZpbmcgcm9vbTwvdGV4dD48cmVjdCB4PSI2NDAiIHk9IjUwMCIgd2lkdGg9IjQ0MCIgaGVpZ2h0PSIxODAiIGZpbGw9IiNmZmYxZDYiIHN0cm9rZT0iIzJiMmIzYSIgc3Ryb2tlLXdpZHRoPSI4Ii8+PHRleHQgeD0iODYwIiB5PSI1OTgiIGZvbnQtc2l6ZT0iMjYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJBcmlhbCxzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMmIyYjNhIj5EaW5pbmcgcm9vbTwvdGV4dD48cmVjdCB4PSIyMCIgeT0iNjgwIiB3aWR0aD0iNjIwIiBoZWlnaHQ9IjYwIiBmaWxsPSIjZWVmN2U2IiBzdHJva2U9IiMyYjJiM2EiIHN0cm9rZS13aWR0aD0iNiIgc3Ryb2tlLWRhc2hhcnJheT0iMTQgMTAiLz48dGV4dCB4PSIzMzAiIHk9IjcxOCIgZm9udC1zaXplPSIyNCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMyYjJiM2EiPkJhbGNvbnk8L3RleHQ+PHJlY3QgeD0iNzcwIiB5PSIzODAiIHdpZHRoPSIyMCIgaGVpZ2h0PSI3MCIgZmlsbD0iI2M5OGE0YiIvPjwvc3ZnPg==',
+  garage:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4MDAgODIwIj48cmVjdCB3aWR0aD0iODAwIiBoZWlnaHQ9IjgyMCIgZmlsbD0iI2YxZjFmNCIvPjxyZWN0IHg9IjIwIiB5PSIyMCIgd2lkdGg9Ijc2MCIgaGVpZ2h0PSI3ODAiIGZpbGw9IiNlNmU3ZWMiIHN0cm9rZT0iIzJiMmIzYSIgc3Ryb2tlLXdpZHRoPSIxMCIvPjxyZWN0IHg9IjYwIiB5PSI2MCIgd2lkdGg9IjI4MCIgaGVpZ2h0PSI0ODAiIGZpbGw9IiNkZmUzZWUiIHN0cm9rZT0iIzJiMmIzYSIgc3Ryb2tlLXdpZHRoPSI4Ii8+PHRleHQgeD0iMjAwIiB5PSIzMDgiIGZvbnQtc2l6ZT0iMjYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJBcmlhbCxzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMmIyYjNhIj5QYXJraW5nIHNwb3QgMTwvdGV4dD48cmVjdCB4PSIzODAiIHk9IjYwIiB3aWR0aD0iMjgwIiBoZWlnaHQ9IjQ4MCIgZmlsbD0iI2RmZTNlZSIgc3Ryb2tlPSIjMmIyYjNhIiBzdHJva2Utd2lkdGg9IjgiLz48dGV4dCB4PSI1MjAiIHk9IjMwOCIgZm9udC1zaXplPSIyNiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMyYjJiM2EiPlBhcmtpbmcgc3BvdCAyPC90ZXh0PjxyZWN0IHg9IjYwIiB5PSI2MDAiIHdpZHRoPSIzMDAiIGhlaWdodD0iMTYwIiBmaWxsPSIjZmZmMWQ2IiBzdHJva2U9IiMyYjJiM2EiIHN0cm9rZS13aWR0aD0iOCIvPjx0ZXh0IHg9IjIxMCIgeT0iNjg4IiBmb250LXNpemU9IjI2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwsc2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzJiMmIzYSI+U3RvcmFnZSBzaGVsdmVzPC90ZXh0PjxyZWN0IHg9IjQyMCIgeT0iNjAwIiB3aWR0aD0iMjAwIiBoZWlnaHQ9IjE2MCIgZmlsbD0iI2U0ZjZmMSIgc3Ryb2tlPSIjMmIyYjNhIiBzdHJva2Utd2lkdGg9IjgiLz48dGV4dCB4PSI1MjAiIHk9IjY4OCIgZm9udC1zaXplPSIyNiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMyYjJiM2EiPkJpa2UgcmFjazwvdGV4dD48cmVjdCB4PSI2NjAiIHk9IjYwMCIgd2lkdGg9IjEwMCIgaGVpZ2h0PSIxNjAiIGZpbGw9IiNlOWU0ZmYiIHN0cm9rZT0iIzJiMmIzYSIgc3Ryb2tlLXdpZHRoPSI4Ii8+PHRleHQgeD0iNzEwIiB5PSI2NzYiIGZvbnQtc2l6ZT0iMjAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJBcmlhbCxzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMmIyYjNhIj5Eb29yPC90ZXh0Pjx0ZXh0IHg9IjcxMCIgeT0iNzA0IiBmb250LXNpemU9IjE4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwsc2Fucy1zZXJpZiIgZmlsbD0iIzU1NSI+dG8gaG91c2U8L3RleHQ+PC9zdmc+'
+};
+const FLOORS = {apartment:'Home', garage:'Garage'};
+
+/* ---------- sample hunt (loaded only when you press the button) ---------- */
+const SAMPLE = [
+  {kind:'gift',name:'Coat closet',floor:'apartment',x:63.2,y:53,theme:'minecraft',q:'In Minecraft, which mob sneaks up and goes hisss… BOOM?',type:'choice',choices:['Zombie','Creeper','Skeleton','Enderman'],answer:1,clue:'I hold jackets, shoes and coats for you. Every adventure starts right next to me, by the front door too!',hint:'A closet right by the front door.',msg:'+1 Diamond! Every adventure starts somewhere.'},
+  {kind:'gift',name:'Pantry',floor:'apartment',x:6.8,y:43.4,theme:'pokemon',q:'What type is Pikachu?',type:'choice',choices:['Fire','Water','Electric','Grass'],answer:2,clue:'Snorlax would LOVE this spot. It is full of snacks! Peek behind the cereal boxes.',hint:'In the kitchen, the little cupboard full of food.',msg:'You caught it! A brand new Gym badge for you, Trainer.'},
+  {kind:'gift',name:'Living room couch',floor:'apartment',x:30,y:77.6,theme:'dogman',q:'Dog Man is part dog and part…?',type:'choice',choices:['Cop','Pilot','Chef','Robot'],answer:0,clue:'Where the family flops for movie night, dig under the cushions, left or right!',hint:'Something soft you sit on in the living room.',msg:'Supa Buddies unite! Dog Man would be proud.'},
+  {kind:'gift',name:'Office bookshelf',floor:'apartment',x:84.5,y:51.3,theme:'wof',q:'Clay from Wings of Fire is what kind of dragon?',type:'choice',choices:['SkyWing','MudWing','SeaWing','IceWing'],answer:1,clue:'Dragons guard a hoard of gold. Find the quiet room where a hoard of stories waits, dragonet!',hint:'The office, by the books.',msg:'A dragon never forgets its hoard.'},
+  {kind:'gift',name:'Bathroom 2 towels',floor:'apartment',x:47.7,y:58.6,theme:'warriors',q:'Rusty the kittypet joins which Clan?',type:'choice',choices:['ThunderClan','ShadowClan','RiverClan','WindClan'],answer:0,clue:'RiverClan cats love the water. Find where the fluffy towels hide!',hint:'The bathroom next to the laundry.',msg:'Your Clan cheers for you, warrior!'},
+  {kind:'gift',name:'Balcony',floor:'apartment',x:30,y:93.4,theme:'lego',q:'What is a little LEGO person called?',type:'choice',choices:['Minifigure','Brickman','Tiny Tim','Blockhead'],answer:0,clue:'Step outside where the sky is your roof. A brick-sized surprise is waiting!',hint:'The balcony outside the living room.',msg:'Master builder status unlocked!'},
+  {kind:'checkpoint',name:'Laundry (dryer)',floor:'apartment',x:47.7,y:44.1,theme:'minecraft',q:'What block do you need to build a Nether portal?',type:'choice',choices:['Diamond','Obsidian','Gold','Wood'],answer:1,clue:'Crystal one hides where dirty socks go in and clean clothes come out. Spin, spin, spin!',hint:'The laundry room, by the washer and dryer.',task:'Walk there like a Creeper: stiff legs, no arms!',code:'G'},
+  {kind:'checkpoint',name:'Dining table',floor:'apartment',x:78.2,y:77.6,theme:'wof',q:'SeaWing dragons can breathe…',type:'choice',choices:['Fire','Underwater','Ice','Lightning'],answer:1,clue:'Dragons feast in their great hall. Find where the family eats dinner and look under the table!',hint:'The dining room table.',task:'Flap your dragon wings 15 times before you look!',code:'R'},
+  {kind:'checkpoint',name:'Fridge door',floor:'apartment',x:34.5,y:42.1,theme:'pokemon',q:'Which Pokémon evolves into Charmeleon?',type:'choice',choices:['Squirtle','Charmander','Bulbasaur','Pichu'],answer:1,clue:'Brrr! An Ice-type would love this cold, cold box full of food.',hint:'The fridge in the kitchen. Check the door!',task:'Do 5 big thunder jumps and yell PIKA! each time!',code:'A'},
+  {kind:'checkpoint',name:'Bathroom 1',floor:'apartment',x:37.3,y:13.2,theme:'dogman',q:"Who is Dog Man's big cat rival?",type:'choice',choices:['Petey','Garfield','Sylvester','Tom'],answer:0,clue:'Even superheroes need a bathroom break. Find the bathroom near the bedrooms!',hint:'Bathroom 1, at the top of the map.',task:'Waddle there like a penguin the whole way!',code:'N'},
+  {kind:'checkpoint',name:"Parents' room",floor:'apartment',x:15.5,y:19.7,theme:'warriors',q:"What is Firepaw's warrior name?",type:'choice',choices:['Firestar','Fireheart','Flametail','Firefang'],answer:1,clue:"Every Clan has a leader's den. Sneak into the grown-ups' bedroom!",hint:"The parents' room.",task:'Crawl in like a Warrior Cat stalking a mouse. Super quiet!',code:'D'},
+  {kind:'checkpoint',name:'Kitchen sink',floor:'apartment',x:22.7,y:57.9,theme:'lego',q:'Which country does LEGO come from?',type:'choice',choices:['Denmark','Japan','USA','Brazil'],answer:0,clue:'Find where the dishes get washed. Look in the cupboard underneath!',hint:'Under the kitchen sink.',task:'March there like a LEGO minifigure. No bending your knees!',code:'G'},
+  {kind:'checkpoint',name:'Guest room',floor:'apartment',x:84.5,y:19.7,theme:'pokemon',q:"What was Ash's very first Pokémon?",type:'choice',choices:['Pikachu','Charizard','Eevee','Snorlax'],answer:0,clue:'Find the room where visitors sleep. Look high and low!',hint:'The guest room.',task:"Spin around 3 times and shout your favorite Pokémon's name!",code:'I'},
+  {kind:'checkpoint',name:'Linen closet',floor:'apartment',x:37.3,y:30.3,theme:'wof',q:'Which Wings of Fire dragons live in the desert?',type:'choice',choices:['SandWings','IceWings','SeaWings','RainWings'],answer:0,clue:'Dragons sleep on piles of treasure. People sleep on piles of… sheets! Find the little closet where they are stacked.',hint:'The linen closet next to Bathroom 1.',task:'ROAR like a dragon three times!',code:'F'},
+  {kind:'checkpoint',name:'TV',floor:'apartment',x:50,y:73.7,theme:'dogman',q:'Who wrote the Dog Man books?',type:'choice',choices:['Dav Pilkey','Dr. Seuss','Jeff Kinney','Roald Dahl'],answer:0,clue:'Movie night HQ! Find the big screen and peek behind it.',hint:'The TV in the living room.',task:'Do 10 jumping jacks first, Supa Buddy!',code:'T'},
+  {kind:'grand',name:'Garage: GRAND GIFT',floor:'garage',x:25,y:36.6,theme:'party',q:'How old are you turning today?',type:'choice',choices:['8','9','10','99'],answer:1,clue:'You collected every crystal! Head down to the garage. The GRAND GIFT is waiting. Search every corner!',hint:'Look by parking spot 1.',task:'Do your best victory dance first!',msg:'The biggest present of the day is all yours. Open it!!!'}
+];
+
+/* ---------- state + storage ---------- */
+const DEF_MAIN = {stops:SAMPLE.map((s,i) => ({...s, id:'sample'+(i+1), order:i+1})),pin:'1234',kid:'Sam',age:9,finale:'Happy birthday, Sam! You found every single present. You are the bravest, smartest adventurer in the whole house. We love you!'};
+const S = {main:null, progress:null, maps:{apartment:'',garage:''}, mode:'home', db:null, ready:false, adminOk:false, floor:'apartment', moving:null, hint:0, huntKey:'', introSeen:false};
+const main = () => ({...DEF_MAIN, ...(S.main||{})});
+const prog = () => ({found:[], unlocked:[], answers:{}, ...(S.progress||{})});
+const stops = () => [...(main().stops||[])].sort((a,b)=>a.order-b.order);
+
+const LS = 'birthdayQuest.v1';
+const lsGet = () => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch(e) { return {}; } };
+const lsSet = o => { try { localStorage.setItem(LS, JSON.stringify(o)); } catch(e) {} };
+const queues = {};
+function write(path, data){
+  if (!S.db) { const o = lsGet(); o[path] = data; lsSet(o); return Promise.resolve(); }
+  queues[path] = (queues[path] || Promise.resolve()).then(() => S.db.doc(path).set(data)).catch(e => { toast('Could not save. Check your connection.'); console.error(e); });
+  return queues[path];
+}
+const saveMain = m => { S.main = m; render(); return write('hunt/main', m); };
+const saveProg = p => { S.progress = p; return write('hunt/progress', p); };
+
+async function boot(){
+  let db = null;
+  try { db = window.claude?.use ? await window.claude.use('db') : null; } catch(e) {}
+  S.db = db;
+  if (!db) {
+    const o = lsGet();
+    S.main = o['hunt/main'] || null; S.progress = o['hunt/progress'] || null;
+    S.maps.apartment = o['maps/apartment']?.img || ''; S.maps.garage = o['maps/garage']?.img || '';
+    S.ready = true; render(); return;
+  }
+  const t = setTimeout(() => { const m = $('#loadmsg'); if (m) m.textContent = "Can't reach the saved hunt yet. Check the Wi-Fi."; }, 10000);
+  let got = 0; const done = () => { if (++got >= 2 && !S.ready) { clearTimeout(t); S.ready = true; render(); } };
+  const err = e => { clearTimeout(t); console.error(e); if (!S.ready) { S.ready = true; render(); } };
+  db.doc('hunt/main').onSnapshot(s => { S.main = s.exists ? s.data() : null; if (!s.metadata.fromCache) done(); if (S.ready) render(); }, err);
+  db.doc('hunt/progress').onSnapshot(s => { S.progress = s.exists ? s.data() : null; if (!s.metadata.fromCache) done(); if (S.ready) render(); }, err);
+  ['apartment','garage'].forEach(f => db.doc('maps/' + f).onSnapshot(s => { S.maps[f] = s.exists ? (s.data().img || '') : ''; if (S.ready) render(true); }, () => {}));
+}
+
+/* ---------- helpers ---------- */
+function toast(msg){
+  const d = document.createElement('div');
+  d.textContent = msg;
+  d.style.cssText = 'position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#1d1a39;color:#fff;padding:12px 18px;border-radius:14px;z-index:50;font-weight:900;max-width:90vw;text-align:center';
+  document.body.appendChild(d); setTimeout(() => d.remove(), 2600);
+}
+function confetti(n){
+  if (RM) return;
+  const cols = ['#ffd23f','#ff4d8d','#2ec27e','#3a86ff','#8a4dff','#ff9f1c'];
+  for (let i = 0; i < (n||70); i++) {
+    const c = document.createElement('div'); c.className = 'conf';
+    c.style.left = Math.random()*100 + 'vw'; c.style.background = cols[i % cols.length];
+    document.body.appendChild(c);
+    G.to(c, {y: innerHeight + 60, x: (Math.random()-.5)*160, rotation: Math.random()*720, duration: 1.6 + Math.random()*1.4, delay: Math.random()*.5, ease: 'power1.in', onComplete: () => c.remove()});
+  }
+}
+function pop(sel){ if (!RM) G.from(sel, {scale:.6, opacity:0, duration:.5, ease:'back.out(2.2)', stagger:.07}); }
+function mapHTML(floor, pins, opts){
+  const img = S.maps[floor];
+  const pinH = pins.map(p => `<div class="pin ${p.done?'done':''} ${kindOf(p)}" data-pin="${esc(p.id)}" style="left:${+p.x}%;top:${+p.y}%;background:${th(p.theme).c}">${p.label}</div>`).join('');
+  const pulse = opts && opts.pulse ? `<div class="pulse" style="left:${+opts.pulse.x}%;top:${+opts.pulse.y}%"></div>` : '';
+  return `<div class="map" id="${opts&&opts.id||''}"><img src="${esc(img || MAPS[floor])}" alt="${FLOORS[floor]} map">${pulse}${pinH}${opts && opts.you ? `<div class="youmark" style="left:${+opts.you.x}%;top:${+opts.you.y}%">YOU</div>` : ''}</div>`;
+}
+
+
+/* ---------- funny sounds (all made live with Web Audio, no files) ---------- */
+let AC = null, muted = false;
+try { muted = localStorage.getItem('birthdayQuest.mute') === '1'; } catch(e) {}
+const ac = () => { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) { return null; } } if (AC.state === 'suspended') AC.resume().catch(()=>{}); return AC; };
+function tone(f1, f2, dur, type, vol, delay){
+  const c = ac(); if (!c || muted) return; const t = c.currentTime + (delay||0);
+  const o = c.createOscillator(), g = c.createGain(); o.type = type || 'square';
+  o.frequency.setValueAtTime(f1, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(vol || .18, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + .02);
+}
+function noise(dur, fType, f1, f2, vol, delay){
+  const c = ac(); if (!c || muted) return; const t = c.currentTime + (delay||0);
+  const b = c.createBuffer(1, Math.ceil(c.sampleRate * dur), c.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random()*2 - 1;
+  const src = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); src.buffer = b;
+  fl.type = fType || 'lowpass'; fl.frequency.setValueAtTime(f1, t); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur); fl.Q.value = 3;
+  g.gain.setValueAtTime(vol || .3, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  src.connect(fl).connect(g).connect(c.destination); src.start(t);
+}
+const SFX = {
+  pop(){ tone(500 + Math.random()*300, 1300, .09, 'sine', .22); },
+  blip(n){ tone(440 + (n||0)*45, null, .07, 'square', .08); },
+  fart(){
+    const c = ac(); if (!c || muted) return; const t = c.currentTime, dur = .45 + Math.random()*.6;
+    const o = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain(), fl = c.createBiquadFilter(), g = c.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(95 + Math.random()*40, t); o.frequency.exponentialRampToValueAtTime(48, t + dur);
+    lfo.frequency.setValueAtTime(18 + Math.random()*14, t); lg.gain.value = 38; lfo.connect(lg).connect(o.frequency);
+    fl.type = 'lowpass'; fl.frequency.value = 520; g.gain.setValueAtTime(.001, t); g.gain.exponentialRampToValueAtTime(.5, t + .03); g.gain.setValueAtTime(.45, t + dur*.7); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.connect(fl).connect(g).connect(c.destination); o.start(t); lfo.start(t); o.stop(t + dur + .05); lfo.stop(t + dur + .05);
+    noise(dur*.8, 'lowpass', 300, 120, .12);
+  },
+  plop(){ tone(700, 90, .18, 'sine', .35); tone(300, 600, .08, 'sine', .15, .2); },
+  bonk(){ tone(220, 70, .25, 'triangle', .4); noise(.06, 'bandpass', 900, null, .25); },
+  boing(){ const c = ac(); if (!c || muted) return; const t = c.currentTime, o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(600, t + .12); o.frequency.exponentialRampToValueAtTime(180, t + .45); g.gain.setValueAtTime(.3, t); g.gain.exponentialRampToValueAtTime(.001, t + .5); o.connect(g).connect(c.destination); o.start(t); o.stop(t + .52); },
+  coin(){ tone(988, null, .08, 'square', .12); tone(1319, null, .35, 'square', .12, .08); },
+  levelup(){ [523,659,784,1047,1319].forEach((f,i) => tone(f, null, .14, 'square', .1, i*.08)); },
+  whoosh(){ noise(.45, 'bandpass', 300, 3000, .35); },
+  crunch(){ [0,.09,.18].forEach(d => noise(.08, 'bandpass', 600 + Math.random()*500, null, .5, d)); },
+  zap(){ tone(1800, 120, .35, 'sawtooth', .12); tone(2400, 300, .25, 'square', .06, .1); },
+  clack(){ tone(1600, null, .03, 'square', .15); tone(1300, null, .03, 'square', .15, .07); },
+  roar(){ noise(.8, 'lowpass', 900, 150, .5); tone(110, 60, .8, 'sawtooth', .12); },
+  meow(){ const c = ac(); if (!c || muted) return; const t = c.currentTime, o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(600, t); o.frequency.linearRampToValueAtTime(950, t + .15); o.frequency.linearRampToValueAtTime(520, t + .55); g.gain.setValueAtTime(.001, t); g.gain.exponentialRampToValueAtTime(.25, t + .05); g.gain.exponentialRampToValueAtTime(.001, t + .6); o.connect(g).connect(c.destination); o.start(t); o.stop(t + .62); },
+  woof(){ noise(.12, 'bandpass', 500, 300, .6); tone(300, 140, .14, 'sawtooth', .18); noise(.12, 'bandpass', 520, 300, .6, .22); tone(320, 150, .14, 'sawtooth', .18, .22); },
+  sparkle(){ [1568,2093,2637,3136].forEach((f,i) => tone(f, null, .12, 'sine', .08, i*.06)); },
+  fanfare(){ [[523,.12],[523,.12],[523,.12],[659,.35],[587,.12],[659,.12],[784,.6]].reduce((d,[f,l]) => { tone(f, null, l, 'square', .1, d); tone(f/2, null, l, 'triangle', .1, d); return d + l*.9; }, 0); },
+  birthday(){ const N = {G:392,A:440,B:494,C:523,D:587,E:659,F:698,G2:784}; const song = [['G',.3],['G',.15],['A',.45],['G',.45],['C',.45],['B',.9],['G',.3],['G',.15],['A',.45],['G',.45],['D',.45],['C',.9]]; song.reduce((d,[n,l]) => { tone(N[n], null, l*.95, 'square', .09, d); return d + l; }, .2); },
+  drumroll(){ for (let i = 0; i < 22; i++) noise(.05, 'bandpass', 200, null, .3 + i*.015, i*.065); noise(1.1, 'highpass', 4000, 900, .35, 1.5); tone(130, 65, .6, 'triangle', .35, 1.5); },
+  theme(k){ ({minecraft:this.crunch, pokemon:this.zap, lego:this.clack, dogman:this.woof, wof:this.roar, warriors:this.meow, party:this.sparkle}[k] || this.sparkle).call(this); },
+  wrong(){ [this.fart, this.bonk, this.fart, this.plop][Math.floor(Math.random()*4)].call(this); }
+};
+const muteBtn = () => `<button class="homebtn" id="mute" aria-label="Sound on or off">${muted ? '🔇' : '🔊'}</button>`;
+function wireMute(){ const b = $('#mute'); if (!b) return; b.onclick = e => { e.stopPropagation(); muted = !muted; try { localStorage.setItem('birthdayQuest.mute', muted ? '1' : '0'); } catch(err) {} b.textContent = muted ? '🔇' : '🔊'; if (!muted) SFX.boing(); }; }
+document.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b || b.dataset.k || b.id === 'mute' || b.closest('.choices') || b.dataset.sfx === 'off') return; SFX.pop(); }, true);
+
+/* ---------- read aloud (Claude voice, if this viewer has it) ---------- */
+let TTS = null;
+(async () => { try { TTS = window.claude?.use ? await window.claude.use('tts') : null; } catch(e) { TTS = null; } document.querySelectorAll('.say').forEach(b => b.hidden = !TTS); })();
+function say(text){ if (!TTS) return; TTS.speak(text, {voice:'rounded'}).catch(() => {}); }
+const sayBtn = () => `<button class="ghost small say" id="say" ${TTS ? '' : 'hidden'}>🔈 Read it to me</button>`;
+
+/* ---------- router ---------- */
+
+/* ---------- colour palettes (grown-up mode picks one) ---------- */
+const PALETTES = [
+  {id:'teal',group:'Boys',name:'Teal adventure',bg:'#13b8a6',btn:'#7a3ff0',acc:'#ffd23f',pop:'#ff4d8d'},
+  {id:'ocean',group:'Boys',name:'Ocean blue',bg:'#3a86ff',btn:'#ff006e',acc:'#ffbe0b',pop:'#fb5607'},
+  {id:'creeper',group:'Boys',name:'Block world',bg:'#5aa83a',btn:'#1e3a8a',acc:'#ffd23f',pop:'#ff7a00'},
+  {id:'space',group:'Boys',name:'Space night',bg:'#2b2d6e',btn:'#ff7a00',acc:'#ffd23f',pop:'#00b4d8'},
+  {id:'lava',group:'Boys',name:'Lava red',bg:'#e63946',btn:'#1d3557',acc:'#ffd23f',pop:'#0096c7'},
+  {id:'candy',group:'Girls',name:'Cotton candy',bg:'#ff8fab',btn:'#7b2cbf',acc:'#ffe66d',pop:'#e5007a'},
+  {id:'lavender',group:'Girls',name:'Lavender dream',bg:'#b388eb',btn:'#ff5d8f',acc:'#fff07c',pop:'#8338ec'},
+  {id:'peach',group:'Girls',name:'Peach sunset',bg:'#ff9e7a',btn:'#6a4c93',acc:'#ffe66d',pop:'#ff3d7f'},
+  {id:'mint',group:'Girls',name:'Mint berry',bg:'#62d2a2',btn:'#c2185b',acc:'#fff176',pop:'#c2185b'},
+  {id:'unicorn',group:'Girls',name:'Unicorn sky',bg:'#a0c4ff',btn:'#ff5c8a',acc:'#ffd670',pop:'#9b5de5'},
+  {id:'sunny',group:'Neutral',name:'Sunshine',bg:'#ffb703',btn:'#023047',acc:'#ffffff',pop:'#fb5607'},
+  {id:'forest',group:'Neutral',name:'Forest camp',bg:'#2a9d8f',btn:'#e76f51',acc:'#e9c46a',pop:'#e76f51'},
+  {id:'skysand',group:'Neutral',name:'Sky and sand',bg:'#8ecae6',btn:'#fb8500',acc:'#ffb703',pop:'#219ebc'},
+  {id:'rainbow',group:'Neutral',name:'Rainbow party',bg:'#6c63ff',btn:'#ff6584',acc:'#ffd23f',pop:'#00a896'},
+  {id:'earth',group:'Neutral',name:'Cozy earth',bg:'#bc6c25',btn:'#283618',acc:'#fefae0',pop:'#bc4749'}
+];
+function applyPalette(){
+  const P = PALETTES.find(x => x.id === main().palette) || PALETTES[0], r = document.documentElement.style;
+  r.setProperty('--sky', P.bg); r.setProperty('--btn', P.btn); r.setProperty('--sun', P.acc); r.setProperty('--pink', P.pop);
+}
+function render(soft){
+  applyPalette();
+  if (!S.ready) return;
+  if (S.mode === 'home') return S.splashed ? renderHome() : renderSplash();
+  if (S.mode === 'hunt') return renderHunt(soft);
+  if (S.mode === 'pin') return renderPin();
+  if (S.mode === 'admin') return renderAdmin();
+  if (S.mode === 'journey') return renderJourney();
+}
+function go(mode){ S.mode = mode; S.jnav = true; S.huntKey = ''; S.hint = 0; window.scrollTo(0,0); render(); }
+
+/* ---------- HOME ---------- */
+function renderSplash(){
+  const m = main();
+  $('#app').innerHTML = `<div class="splash" id="splash">
+    <p class="sp-top" id="sptop">${esc('Psst… ' + m.kid + '!').split('').map(c => `<span>${c === ' ' ? '&nbsp;' : c}</span>`).join('')}</p>
+    <p class="sp-sub">A top-secret birthday mission<br>just arrived for you</p>
+    <svg class="sp-gift" id="spgift" viewBox="-10 -30 84 94" aria-label="Mystery present">
+      <g class="box"><rect x="8" y="26" width="48" height="32" rx="4" style="fill:var(--sun)" stroke="#1d1a39" stroke-width="3"/><rect x="28" y="26" width="8" height="32" style="fill:var(--btn)" stroke="#1d1a39" stroke-width="3"/><circle cx="32" cy="43" r="9.5" fill="#fff" stroke="#1d1a39" stroke-width="3"/><text x="32" y="48.5" text-anchor="middle" font-family="Lilita One" font-size="15" style="fill:var(--btn)">?</text></g>
+      <g class="lid"><rect x="5" y="18" width="54" height="12" rx="4" style="fill:color-mix(in srgb,var(--sun) 65%,#fff)" stroke="#1d1a39" stroke-width="3"/><rect x="28" y="18" width="8" height="12" style="fill:var(--btn)" stroke="#1d1a39" stroke-width="3"/><path d="M32 18c-6-12-20-12-16-2 2 4 10 3 16 2Zm0 0c6-12 20-12 16-2-2 4-10 3-16 2Z" style="fill:var(--btn)" stroke="#1d1a39" stroke-width="3" stroke-linejoin="round"/></g>
+    </svg>
+    <button class="pink wide" id="open" style="font-size:30px;min-height:80px">Tap to open!</button>
+  </div>`;
+  let shake = null;
+  if (!RM) {
+    G.from('#sptop span', {y:-60, opacity:0, rotation:() => Math.random()*80-40, duration:.7, stagger:.05, ease:'back.out(3)'});
+    G.from('#spgift', {scale:0, rotation:-30, duration:.9, delay:.4, ease:'elastic.out(1,.45)'});
+    shake = G.timeline({repeat:-1, repeatDelay:1, delay:1.4}).to('#spgift', {rotation:-10, duration:.07}).to('#spgift', {rotation:10, duration:.07, repeat:5, yoyo:true}).to('#spgift', {rotation:0, duration:.07}).to('#spgift .lid', {y:-6, duration:.12, yoyo:true, repeat:1}, '<');
+    G.to('#open', {scale:1.05, duration:.6, repeat:-1, yoyo:true, ease:'sine.inOut', delay:1});
+  }
+  let opened = false;
+  const open = () => {
+    if (opened) return; opened = true;
+    if (shake && shake.kill) shake.kill();
+    SFX.drumroll(); $('#open').textContent = 'Opening…';
+    if (!RM) G.fromTo('#spgift', {rotation:-14}, {rotation:14, duration:.06, repeat:23, yoyo:true});
+    setTimeout(() => {
+      SFX.fanfare(); confetti(150);
+      if (!RM) { G.to('#spgift .lid', {y:-90, x:30, rotation:60, opacity:0, duration:.8, ease:'power2.out', transformOrigin:'50% 50%'}); G.to('#spgift', {scale:1.4, duration:.3, yoyo:true, repeat:1}); }
+    }, 1500);
+    setTimeout(() => {
+      let done = false; const go2 = () => { if (done) return; done = true; S.splashed = true; S.bigIntro = true; renderHome(); };
+      if (!RM) G.to('#splash', {opacity:0, scale:.9, duration:.35});
+      setTimeout(go2, RM ? 0 : 380);
+    }, 2500);
+  };
+  $('#open').onclick = open; $('#spgift').onclick = open;
+}
+function renderHome(){
+  const m = main(), p = prog(), st = stops();
+  const n = st.filter(s => p.found.includes(s.id)).length;
+  $('#app').innerHTML = `<div class="top"><span class="spacer"></span><button class="homebtn" id="grown" aria-label="Grown-up mode">🔒</button>${muteBtn()}</div>
+    <div class="homewrap"><div class="hero">
+      <h1 id="title">${esc(m.kid)}'s<br>Birthday Quest</h1>
+      <div class="lvl" id="lvl"><span class="st">★</span>Level <b>${esc(m.age)}</b> unlocked!<span class="st">★</span></div>
+      <div class="floaters">${['minecraft','pokemon','lego','dogman','wof','warriors','party'].map((k,i)=>`<div data-snd="${k}" style="position:absolute;left:${6+i*13}%;top:${i%2?50:6}px;cursor:pointer">${ICONS[k]}</div>`).join('')}</div>
+    </div>
+    <div class="stack" style="margin-top:0">
+      <button class="pink wide" id="start" style="font-size:28px;min-height:76px">${st.length===0?'Quest coming soon…':n===0?'Start the hunt!':n>=st.length?'See my treasure':'Keep going! ('+n+'/'+st.length+')'}</button>
+    </div></div>`;
+  const t = $('#title'); t.innerHTML = t.innerHTML.split('<br>').map(line => line.split(' ').map(w => `<span class="w">${w.split('').map(ch => `<span>${ch}</span>`).join('')}</span>`).join(' ')).join('<br>');
+  if (!RM) {
+    G.from('#title span', {y:-90, opacity:0, rotation:()=>Math.random()*60-30, duration:.8, ease:'back.out(2.5)', stagger:.04});
+    G.from('#lvl', {scale:0, rotation:-30, duration:.7, delay:.8, ease:'elastic.out(1,.5)'});
+    G.to('#lvl .st', {rotation:360, duration:2.4, repeat:-1, ease:'none'});
+    G.to('#lvl', {rotation:2, scale:1.04, duration:1.1, delay:1.6, repeat:-1, yoyo:true, ease:'sine.inOut'});
+    const big = S.bigIntro;
+    document.querySelectorAll('.floaters .ic').forEach((el,i) => { G.from(el, {scale:0, rotation:big?-360:0, duration:big?.7:.5, delay:big?1.3+i*.3:1+i*.08, ease:'back.out(3)'}); G.to(el, {y:-14, rotation:i%2?8:-8, duration:1.4+i*.15, repeat:-1, yoyo:true, ease:'sine.inOut', delay:1.5}); });
+    G.from('#start', {y:40, opacity:0, duration:.6, delay:big?3.6:1.2, ease:'back.out(2)'});
+  }
+  if (S.bigIntro) {
+    S.bigIntro = false;
+    const nLetters = document.querySelectorAll('#title span span').length;
+    for (let i = 0; i < nLetters; i++) setTimeout(() => SFX.blip(i), i*40);
+    setTimeout(() => { SFX.boing(); confetti(40); }, 900);
+    ['minecraft','pokemon','lego','dogman','wof','warriors','party'].forEach((k,i) => setTimeout(() => SFX.theme(k), 1400 + i*300));
+    setTimeout(() => { SFX.fart(); if (!RM) G.fromTo('#title', {scaleY:.8, scaleX:1.15}, {scaleY:1, scaleX:1, duration:.7, ease:'elastic.out(1,.3)'}); }, 3700);
+    setTimeout(() => { SFX.levelup(); say('Happy birthday, ' + m.kid + '! Your secret birthday quest is ready. Are you brave enough?'); }, 4300);
+  }
+  wireMute();
+  document.querySelectorAll('[data-snd]').forEach(el => el.onclick = () => { SFX.theme(el.dataset.snd); if (!RM) G.fromTo(el, {scale:1.4, rotation:-20}, {scale:1, rotation:0, duration:.6, ease:'elastic.out(1,.4)'}); });
+  $('#title').onclick = () => { SFX.fart(); if (!RM) G.fromTo('#title', {scaleY:.8, scaleX:1.15}, {scaleY:1, scaleX:1, duration:.7, ease:'elastic.out(1,.3)'}); };
+  $('#lvl').onclick = () => { SFX.plop(); if (!RM) G.fromTo('#lvl b', {scale:2.2}, {scale:1, duration:.6, ease:'elastic.out(1,.4)'}); };
+  $('#start').onclick = () => { if (!st.length) return toast('A grown-up needs to hide the presents first!'); if (n === 0) { S.jfloor = 'apartment'; go('journey'); } else go('hunt'); };
+  $('#grown').onclick = () => S.adminOk ? go('admin') : go('pin');
+}
+
+/* ---------- HUNT ---------- */
+const kindOf = s => (s && s.kind) || 'gift';
+const FT = {apartment:[65,45], garage:[50,52]};
+const iconFor = s => kindOf(s) === 'checkpoint' ? ICONS.crystal : kindOf(s) === 'grand' ? ICONS.gift : (ICONS[s.theme] || ICONS.party);
+function trail(st, p, curId, view){
+  const dots = st.length ? `<div class="trail">${st.map(s=>`<div class="dot ${kindOf(s)} ${p.found.includes(s.id)?'on':s.id===curId?'cur':''}"></div>`).join('')}</div>` : '';
+  return `<div class="top"><button class="homebtn" id="home" aria-label="Home">⌂</button><div class="seg"><button data-v="hunt" class="${view==='journey'?'':'on'}">Hunt</button><button data-v="journey" class="${view==='journey'?'on':''}">Map</button></div><span class="spacer"></span><button class="homebtn" id="parent" aria-label="Grown-up mode">🔒</button>${muteBtn()}${dots}</div>`;
+}
+function wireTop(){
+  $('#home').onclick = () => go('home');
+  document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { if (b.classList.contains('on')) return; SFX.whoosh(); if (b.dataset.v === 'journey') S.jfloor = null; go(b.dataset.v); });
+  if ($('#parent')) $('#parent').onclick = () => S.adminOk ? go('admin') : go('pin');
+  wireMute();
+}
+function crystalBar(st, p){
+  const cps = st.filter(s => kindOf(s) === 'checkpoint' && String(s.code||'').trim()); if (!cps.length) return '';
+  return `<div class="word">${cps.map(s => { const on = p.found.includes(s.id); const ch = on ? (String(s.code||'').trim().charAt(0).toUpperCase() || '★') : '?'; return `<span class="${on?'on':''}">${esc(ch)}</span>`; }).join('')}</div>`;
+}
+function renderHunt(soft){
+  const st = stops(), p = prog();
+  const cur = st.find(s => !p.found.includes(s.id));
+  const k = kindOf(cur);
+  const phase = !cur ? 'finale' : (k === 'checkpoint' && !p.unlocked.includes('grand-intro')) ? 'gintro' : (k === 'gift' && cur.q && cur.type !== 'none' && !p.unlocked.includes(cur.id)) ? 'quiz' : 'clue';
+  const key = (cur ? cur.id : 'end') + '|' + phase + '|' + st.length + '|' + S.hint;
+  if (soft !== 'force' && key === S.huntKey && $('#qcard')) return;
+  S.huntKey = key;
+  if (phase === 'finale') return renderFinale(st, p);
+  if (phase === 'gintro') return renderGrandIntro(st, p, cur);
+  const T = th(cur.theme), idx = st.indexOf(cur) + 1;
+  const cps = st.filter(s => kindOf(s) === 'checkpoint'), ci = cps.indexOf(cur) + 1;
+  const sub = k === 'checkpoint' ? `Grand Quest · Crystal ${ci} · ${esc(T.name)} world` : k === 'grand' ? 'The GRAND GIFT' : phase === 'quiz' ? `Question ${idx} · ${esc(T.name)} world` : `Place ${idx} on your map · ${esc(T.name)} world`;
+  const head = `<div class="banner" style="background:${k==='grand'?'var(--pink)':T.c}">${k==='grand'?ICONS.gift:(ICONS[cur.theme]||ICONS.party)}<div>${k === 'checkpoint' ? '' : `<small>${sub}</small>`}<h2>${phase==='quiz'?'Challenge time!':k==='grand'?'Final clue!':'Your clue'}</h2></div></div>`;
+  let body = '';
+  if (phase === 'quiz') {
+    body = cur.type === 'open'
+      ? `<p class="q">${esc(cur.q)}</p><textarea id="open" placeholder="Type your answer…"></textarea><div class="stack"><button class="green wide" id="send">Send my answer</button>${sayBtn()}</div>`
+      : `<p class="q">${esc(cur.q)}</p><div class="choices">${(cur.choices||[]).map((c,i)=>c?`<button data-i="${i}">${esc(c)}</button>`:'').join('')}</div><p class="muted" id="fb" style="text-align:center;min-height:22px;margin:8px 0 0;font-weight:900"></p>${TTS ? `<div class="stack" style="margin-top:4px">${sayBtn()}</div>` : ''}`;
+  } else {
+    const flo = cur.floor === 'garage' ? `<p class="muted" style="margin:10px 0 0">This one is in the <b>garage</b>. Take a grown-up with you!</p>` : '';
+    const task = false && cur.task ? `<div class="task"><b>Secret mission:</b> ${esc(cur.task)}</div>` : '';
+    const hint = S.hint >= 1 ? `<div class="hint"><b>Hint:</b> ${esc(cur.hint || 'Look carefully. You are close!')}</div>` : '';
+    const map = S.hint >= 2 ? `<div style="margin-top:12px">${mapHTML(cur.floor, [], {pulse:cur, id:'hmap'})}</div>` : '';
+    const label = k === 'checkpoint' ? "I'm here!" : k === 'grand' ? 'I found the GRAND GIFT!' : 'I found it!';
+    body = `<div class="scroll"><p class="clue">${esc(cur.clue)}</p></div>${task}${flo}${hint}${map}${k!=='gift'?crystalBar(st,p):''}
+      <div class="stack"><button class="pink wide" id="found" style="font-size:26px;min-height:70px">${label}</button>
+      ${sayBtn()}<button class="ghost small" id="hintb">${S.hint===0?'I need a hint':S.hint===1?'Show me on the map':'Hide hints'}</button></div>`;
+  }
+  $('#app').innerHTML = trail(st, p, cur.id) + `<div class="card" id="qcard">${head}${body}</div>`;
+  wireTop();
+  if ($('#say')) $('#say').onclick = () => say(phase === 'quiz' ? cur.q + (cur.type === 'open' ? '' : '. Is it: ' + (cur.choices||[]).filter(Boolean).join(', or ') + '?') : cur.clue  + (S.hint >= 1 && cur.hint ? ' Hint: ' + cur.hint : ''));
+  if (!RM && soft !== 'quiet') { G.from('#qcard', {y:80, rotation:4, opacity:0, duration:.6, ease:'back.out(1.8)'}); G.from('#qcard .banner .ic', {scale:0, rotation:-180, duration:.7, delay:.2, ease:'back.out(2.5)'}); }
+  if (!RM && soft !== 'quiet' && $('.task')) G.from('.task', {scale:.6, rotation:-6, opacity:0, duration:.6, delay:.5, ease:'back.out(2.5)'});
+  if (S.hint >= 2 && !RM) G.fromTo('.pulse', {scale:.4, opacity:1}, {scale:1.2, opacity:.3, duration:.9, repeat:-1, yoyo:true, ease:'sine.inOut'});
+  if (phase === 'quiz' && cur.type !== 'open') {
+    if (!RM) G.from('.choices button', {scale:.5, opacity:0, duration:.45, delay:.35, stagger:.08, ease:'back.out(2.4)'});
+    document.querySelectorAll('.choices button').forEach(b => b.onclick = () => {
+      if (b.classList.contains('bad') || b.classList.contains('good')) return;
+      if (+b.dataset.i === +cur.answer) {
+        b.classList.add('good'); $('#fb').textContent = 'YES! You got it!'; SFX.coin(); setTimeout(() => SFX.levelup(), 350);
+        if (!RM) G.fromTo(b, {scale:1}, {scale:1.15, duration:.18, yoyo:true, repeat:3});
+        confetti(30);
+        const np = prog(); np.unlocked = [...new Set([...np.unlocked, cur.id])];
+        np.answers = {...np.answers, [cur.id]: cur.choices[cur.answer]};
+        setTimeout(() => { saveProg(np); render(); }, 1100);
+      } else {
+        b.classList.add('bad'); SFX.wrong(); $('#fb').textContent = ['Not quite! Try again.','Oops! That answer smells funny.','Hmm, think again!','Nope! Pick another.'][Math.floor(Math.random()*4)];
+        if (!RM) G.fromTo(b, {x:-10}, {x:0, duration:.5, ease:'elastic.out(1.2,.2)'});
+      }
+    });
+  }
+  if (phase === 'quiz' && cur.type === 'open') {
+    $('#send').onclick = () => {
+      const v = $('#open').value.trim(); if (!v) { if (!RM) G.fromTo('#open', {x:-8}, {x:0, duration:.5, ease:'elastic.out(1.2,.2)'}); return; }
+      const np = prog(); np.unlocked = [...new Set([...np.unlocked, cur.id])]; np.answers = {...np.answers, [cur.id]: v};
+      confetti(30); SFX.levelup(); $('#send').textContent = 'Awesome answer!'; setTimeout(() => { saveProg(np); render(); }, 900);
+    };
+  }
+  if (phase === 'clue') {
+    $('#hintb').onclick = () => { SFX.whoosh(); S.hint = S.hint >= 2 ? 0 : S.hint + 1; render('quiet'); };
+    $('#found').onclick = () => cur.code ? askCode(cur) : celebrate(cur);
+    if (!RM) G.to('#found', {scale:1.04, duration:.7, repeat:-1, yoyo:true, ease:'sine.inOut', delay:.8});
+  }
+}
+function renderGrandIntro(st, p, cur){
+  const n = st.filter(s => kindOf(s) === 'checkpoint').length;
+  $('#app').innerHTML = trail(st, p, cur.id) + `<div class="card" id="qcard" style="text-align:center">
+    <div class="badge" id="ggift" style="width:150px;height:150px">${ICONS.gift}</div>
+    <h2 style="font-size:42px;color:var(--pink);-webkit-text-stroke:1.5px var(--ink)">GRAND QUEST!</h2>
+    <p style="font-size:19px">The <b>BIGGEST</b> gift of the day is locked away. To unlock it, you must travel to <b>${n} secret spots</b> and collect ${n} power crystals.</p>
+    <div class="crys">${Array.from({length:n}, () => ICONS.crystal).join('')}</div>
+    <div class="stack"><button class="pink wide" id="ready" style="font-size:26px;min-height:70px">I'm ready!</button></div></div>`;
+  wireTop();
+  SFX.drumroll();
+  if (!RM) {
+    G.from('#qcard', {scale:.4, opacity:0, duration:.8, ease:'back.out(1.8)'});
+    G.from('.crys .ic', {scale:0, rotation:-180, duration:.5, delay:.6, stagger:.1, ease:'back.out(2.5)'});
+    G.to('#ggift', {rotation:6, duration:.12, repeat:-1, yoyo:true, repeatDelay:.0, ease:'sine.inOut'});
+  }
+  $('#ready').onclick = () => { SFX.levelup(); const np = prog(); np.unlocked = [...new Set([...np.unlocked, 'grand-intro'])]; saveProg(np); S.huntKey = ''; S.jfloor = null; S.fresh = false; go('journey'); };
+}
+function askCode(cur){
+  const cp = kindOf(cur) === 'checkpoint';
+  const v = document.createElement('div'); v.className = 'party';
+  v.innerHTML = `<div class="card"><h2 style="font-size:30px">${cp ? 'Secret letter!' : 'Secret code!'}</h2><p>${cp ? 'Find the sticky note hidden here and type the letter on it.' : "Look for the code on the present's tag and type it here."}</p><div class="codewrap" id="codewrap"><input id="code" autocomplete="off" autocapitalize="characters" style="text-align:center;font-size:30px;letter-spacing:.2em;min-height:60px;caret-color:transparent"></div><div class="row" style="margin-top:14px"><button class="ghost small" id="cx">Back</button><button class="green" id="cok">Check</button></div></div>`;
+  document.body.appendChild(v); pop(v.querySelector('.card'));
+  const ci = v.querySelector('#code'); try { ci.focus(); } catch(e) {}
+  const nudge = RM ? null : G.fromTo(ci, {x:-10}, {x:0, duration:.6, ease:'elastic.out(1.2,.2)', delay:.6, repeat:-1, repeatDelay:1.8});
+  ci.addEventListener('input', () => { v.querySelector('#codewrap').classList.toggle('typed', !!ci.value); if (nudge && nudge.kill && ci.value) { nudge.kill(); G.set(ci, {x:0}); } });
+  ci.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); v.querySelector('#cok').click(); } });
+  v.querySelector('#cx').onclick = () => v.remove();
+  v.querySelector('#cok').onclick = () => {
+    const ok = v.querySelector('#code').value.trim().toUpperCase().replace(/\s/g,'') === String(cur.code).trim().toUpperCase().replace(/\s/g,'');
+    if (ok) { v.remove(); celebrate(cur); }
+    else { SFX.fart(); toast(cp ? 'Hmm, wrong letter. Look at the note again!' : 'Hmm, that code is not right. Check the tag!'); if (!RM) G.fromTo(v.querySelector('.card'), {x:-12}, {x:0, duration:.6, ease:'elastic.out(1.2,.2)'}); }
+  };
+}
+function celebrate(cur){
+  const T = th(cur.theme), st = stops(), k = kindOf(cur);
+  const np = prog(); np.found = [...new Set([...np.found, cur.id])]; np.unlocked = [...new Set([...np.unlocked, cur.id])];
+  saveProg(np);
+  const last = st.every(s => np.found.includes(s.id));
+  const cps = st.filter(s => kindOf(s) === 'checkpoint'), ci = cps.indexOf(cur) + 1;
+  const v = document.createElement('div'); v.className = 'party';
+  if (k === 'checkpoint') {
+    const ch = String(cur.code||'').trim().charAt(0).toUpperCase();
+    v.innerHTML = `<div class="card"><div class="badge">${ICONS.crystal}</div><h2>Crystal ${ci}!</h2>${ch?`<p class="disp" style="font-size:20px;margin:4px 0">Secret letter: <span style="font-size:36px;color:var(--pink)">${esc(ch)}</span></p>`:''}${crystalBar(st, np)}<p>${esc(cur.msg || (ci < cps.length ? (cps.length - ci) + ' more to go. Keep moving, adventurer!' : 'That was the LAST crystal! The Grand Gift is waking up…'))}</p><button class="pink wide" id="next">${last?'Finish!':'Next spot'}</button></div>`;
+    document.body.appendChild(v);
+    confetti(45); SFX.coin(); setTimeout(() => SFX.levelup(), 300); setTimeout(() => SFX.theme(cur.theme), 1100);
+  } else if (k === 'grand') {
+    v.innerHTML = `<div class="card"><div class="badge" style="width:160px;height:160px">${ICONS.gift}</div><h2 style="font-size:44px">GRAND GIFT!</h2><p class="disp" style="font-size:22px;margin:6px 0">You unlocked it, ${esc(main().kid)}!</p><p>${esc(cur.msg || 'The biggest present of the day is all yours. Open it!!!')}</p><button class="pink wide" id="next">${last?'See my whole adventure':'Keep going'}</button></div>`;
+    document.body.appendChild(v);
+    SFX.drumroll();
+    if (!RM) G.fromTo(v.querySelector('.badge'), {rotation:-8}, {rotation:8, duration:.08, repeat:17, yoyo:true});
+    setTimeout(() => { SFX.fanfare(); confetti(130); }, 1700);
+    setTimeout(() => confetti(130), 2700); setTimeout(() => { confetti(130); SFX.levelup(); }, 3700);
+  } else {
+    v.innerHTML = `<div class="card"><div class="badge">${ICONS[cur.theme]||ICONS.party}</div><h2>You found it!</h2><p class="disp" style="font-size:22px;margin:6px 0">+1 ${esc(T.prize)}</p><p>${esc(cur.msg || 'Amazing work, adventurer!')}</p><button class="pink wide" id="next">${last?'Finish the quest!':'Next quest'}</button></div>`;
+    document.body.appendChild(v);
+    confetti(90); SFX.fanfare(); setTimeout(() => SFX.theme(cur.theme), 1500);
+  }
+  v.querySelector('.badge').onclick = () => { k === 'grand' ? SFX.fanfare() : SFX.theme(cur.theme); if (!RM) G.fromTo(v.querySelector('.badge'), {scale:1.3}, {scale:1, duration:.6, ease:'elastic.out(1,.4)'}); };
+  if (!RM) { G.from(v.querySelector('.card'), {scale:.3, rotation:-12, duration:.7, ease:'back.out(2)'}); if (k !== 'grand') G.from(v.querySelector('.badge'), {rotation:-360, scale:0, duration:1, delay:.2, ease:'back.out(1.6)'}); if ($('.party .word span.on')) G.from('.party .word span.on:last-of-type', {scale:2.5, duration:.6, delay:.4, ease:'back.out(3)'}); }
+  v.querySelector('#next').onclick = () => {
+    v.remove(); S.hint = 0; S.huntKey = '';
+    const nx = st.find(s => !np.found.includes(s.id));
+    if (nx && nx.floor !== cur.floor) { S.jfloor = cur.floor; S.fresh = true; go('journey'); } else go('hunt');
+  };
+}
+
+/* ---------- JOURNEY MAP ---------- */
+function stepsWalked(st, p){
+  const path = st.filter(s => p.found.includes(s.id)); let ft = 0;
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i-1], b = path[i];
+    if (a.floor !== b.floor) { ft += 70; continue; }
+    const [W, H] = FT[a.floor] || [60, 50];
+    ft += Math.hypot((a.x - b.x) / 100 * W, (a.y - b.y) / 100 * H) * 1.3;
+  }
+  return Math.round(ft / 2.2);
+}
+function journeyMap(floor, st, p, id){
+  const path = st.filter(s => p.found.includes(s.id));
+  const here = path.filter(s => s.floor === floor);
+  const pins = here.map(s => ({...s, label: path.indexOf(s) + 1}));
+  const last = path.at(-1);
+  return mapHTML(floor, pins, {id, you: last && last.floor === floor ? last : null});
+}
+function drawJourney(id, st, p, floor, animate){
+  const box = document.getElementById(id); if (!box) return; const img = box.querySelector('img'); if (!img) return;
+  const pts = st.filter(s => p.found.includes(s.id) && s.floor === floor);
+  const draw = () => {
+    const W = img.naturalWidth || 1000, H = img.naturalHeight || 1000, gap = W * .024, r = W * .007;
+    const P = pts.map(s => [s.x / 100 * W, s.y / 100 * H]); let dots = '';
+    for (let i = 1; i < P.length; i++) {
+      const [x1, y1] = P[i-1], [x2, y2] = P[i], n = Math.max(1, Math.floor(Math.hypot(x2 - x1, y2 - y1) / gap));
+      for (let j = 1; j < n; j++) dots += `<circle cx="${(x1 + (x2 - x1) * j / n).toFixed(1)}" cy="${(y1 + (y2 - y1) * j / n).toFixed(1)}" r="${r.toFixed(1)}"/>`;
+    }
+    img.insertAdjacentHTML('afterend', `<svg class="jpath" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><g fill="#ff4d8d" stroke="#1d1a39" stroke-width="${(r * .45).toFixed(1)}">${dots}</g></svg>`);
+    if (animate && !RM) { const cs = box.querySelectorAll('.jpath circle'); G.from(cs, {scale:0, transformOrigin:'50% 50%', duration:.25, stagger: Math.min(.04, 2.5 / Math.max(1, cs.length)), ease:'back.out(3)'}); G.from(box.querySelectorAll('.pin'), {scale:0, duration:.4, stagger:.12, ease:'back.out(3)'}); }
+    if (!RM && box.querySelector('.youmark')) G.to(box.querySelector('.youmark'), {y:-6, duration:.5, repeat:-1, yoyo:true, ease:'sine.inOut'});
+  };
+  img.complete && img.naturalWidth ? draw() : img.addEventListener('load', draw, {once:true});
+}
+function renderJourney(){
+  const jkey = prog().found.join(',') + '|' + stops().length + '|' + (S.jfloor || '');
+  if (!S.jnav && $('#jmap') && jkey === S.jkey) return; S.jnav = false; S.jkey = jkey;
+  const st = stops(), p = prog(), m = main();
+  const path = st.filter(s => p.found.includes(s.id)), last = path.at(-1), cur = st.find(s => !p.found.includes(s.id));
+  if (!S.jfloor) S.jfloor = last ? last.floor : 'apartment';
+  const f = S.jfloor, steps = stepsWalked(st, p);
+  const fresh = S.fresh; S.fresh = false;
+  $('#app').innerHTML = trail(st, p, cur ? cur.id : '', 'journey') + `<h1 style="color:#fff;font-size:24px;text-shadow:0 3px 0 var(--ink);margin-top:0">${esc(m.kid)}'s adventure map</h1>
+  <div class="card" id="qcard" style="margin-top:8px">${!path.length && st.length ? `<div class="intro-box"><p class="disp" style="font-size:24px">This is YOUR home!</p><p>Presents are hiding all over the house and the garage. Ready?</p></div>` : ''}${fresh && last ? `<p class="disp" style="font-size:22px;margin:0 0 10px;color:var(--pink)">New spot on your map: #${path.length}!</p>` : ''}
+    ${path.length ? `<div class="stats"><div><b>${path.length}</b><span>places visited</span></div><div><b>${st.length - path.length}</b><span>still to go</span></div></div>` : ''}
+    <div class="tabs">${Object.keys(FLOORS).map(x=>`<button class="${f===x?'on':''}" data-f="${x}">${FLOORS[x]}</button>`).join('')}</div>
+    ${journeyMap(f, st, p, 'jmap')}
+    ${!path.length ? '' : `<p class="muted" style="margin:10px 0 0">${ cur && last && cur.floor !== last.floor ? `<b style="color:var(--ink);font-size:18px">Look how far you've come! Your next spot is in the ${esc(FLOORS[cur.floor] || 'other place').toUpperCase()}. Take a grown-up with you!</b>` : cur ? 'Next stop: a mystery spot! Solve your clue to find it.' : 'You visited every single spot. What a journey!'}</p>`}
+  </div>
+  <div class="stack" style="margin-top:10px"><button class="pink wide" id="backb" style="font-size:24px;min-height:58px">${!st.length ? 'Back' : !path.length ? 'Start hunting!' : cur ? 'Show my next clue!' : 'See my gift screen!'}</button></div>`;
+  wireTop();
+  $('#backb').onclick = () => go(st.length ? 'hunt' : 'home');
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { S.jfloor = b.dataset.f; S.jnav = true; renderJourney(); });
+  drawJourney('jmap', st, p, f, true);
+  const hb = document.querySelector('.seg button[data-v="hunt"]');
+  if (hb && cur) { hb.classList.add('call'); if (!RM) G.to(hb, {scale:1.18, rotation:-4, duration:.45, repeat:-1, yoyo:true, ease:'sine.inOut'}); }
+  if (!RM && !path.length) G.from('.intro-box', {scale:.6, opacity:0, duration:.6, delay:.3, ease:'back.out(2.2)'});
+  if (!RM) G.from('.stats > div', {y:30, opacity:0, duration:.5, stagger:.1, ease:'back.out(2)'});
+}
+function renderFinale(st, p){
+  const m = main(), steps = stepsWalked(st, p);
+  $('#app').innerHTML = trail(st, p, '') + `<div class="card" id="qcard" style="text-align:center">
+    <div class="badge" style="width:150px;height:150px">${ICONS.party}</div>
+    <h2 style="font-size:40px;color:var(--pink);-webkit-text-stroke:1.5px var(--ink)">Quest complete!</h2>
+    <p style="font-size:19px">${esc(m.finale)}</p>
+    <p class="disp" style="font-size:22px;margin-top:14px">You walked about ${steps} steps!</p>
+    <div style="margin-top:10px">${journeyMap('apartment', st, p, 'fmap')}</div>
+    <p class="disp" style="font-size:22px;margin-top:14px">Your treasure collection</p>
+    <div class="badges">${st.map(s=>`<div>${iconFor(s)}</div>`).join('')}</div>
+    <div class="stack"><button class="pink wide" id="again">Throw more confetti!</button><button class="ghost small" id="fullmap">See my whole adventure map</button></div></div>`;
+  wireTop();
+  drawJourney('fmap', st, p, 'apartment', true);
+  confetti(120); SFX.birthday();
+  document.querySelectorAll('.badges > div').forEach((el,i) => { el.style.cursor = 'pointer'; el.onclick = () => { kindOf(st[i]) === 'checkpoint' ? SFX.sparkle() : SFX.theme(st[i].theme); if (!RM) G.fromTo(el, {scale:1.3, rotation:15}, {scale:1, rotation:0, duration:.6, ease:'elastic.out(1,.4)'}); }; });
+  if (!RM) { G.from('#qcard', {scale:.5, opacity:0, duration:.8, ease:'back.out(1.8)'}); G.from('.badges .ic', {scale:0, rotation:-90, duration:.5, delay:.5, stagger:.08, ease:'back.out(2.5)'}); }
+  $('#again').onclick = () => { confetti(120); [SFX.fart, SFX.levelup, SFX.boing, SFX.birthday][Math.floor(Math.random()*4)].call(SFX); };
+  $('#fullmap').onclick = () => { S.jfloor = null; go('journey'); };
+}
+
+/* ---------- PIN ---------- */
+function renderPin(){
+  let v = '';
+  $('#app').innerHTML = `<div class="top"><button class="homebtn" id="home" aria-label="Home">⌂</button><span class="spacer"></span>${muteBtn()}</div>
+    <div class="card" style="text-align:center"><h2 style="font-size:30px">Grown-ups only</h2><p class="muted">Enter the parent PIN.</p><div class="pinshow" id="ps"></div>
+    <div class="pinpad">${[1,2,3,4,5,6,7,8,9,'⌫',0,'OK'].map(k=>`<button data-k="${k}">${k}</button>`).join('')}</div></div>`;
+  $('#home').onclick = () => go('home'); wireMute();
+  document.querySelectorAll('.pinpad button').forEach(b => b.onclick = () => {
+    const k = b.dataset.k; SFX.blip(+k || 0);
+    if (k === '⌫') v = v.slice(0,-1);
+    else if (k === 'OK') { if (v === String(main().pin)) { S.adminOk = true; go('admin'); return; } toast('Wrong PIN'); SFX.bonk(); v = ''; if (!RM) G.fromTo('.pinshow', {x:-12}, {x:0, duration:.6, ease:'elastic.out(1.2,.2)'}); }
+    else if (v.length < 8) v += k;
+    $('#ps').textContent = '●'.repeat(v.length);
+  });
+}
+
+/* ---------- ADMIN ---------- */
+function renderAdmin(){
+  const m = main(), p = prog(), st = stops();
+  const pins = st.filter(s => s.floor === S.floor).map(s => ({...s, label: st.indexOf(s)+1, done: p.found.includes(s.id)}));
+  const answers = st.filter(s => p.answers[s.id] && s.type === 'open');
+  const nFound = st.filter(s => p.found.includes(s.id)).length;
+  $('#app').innerHTML = `<div class="top"><button class="homebtn" id="home" aria-label="Home">⌂</button><h1 style="color:#fff;font-size:30px;text-shadow:0 3px 0 var(--ink);flex:1">Grown-up mode</h1>${muteBtn()}</div>
+  <div class="card">
+    <h2 style="font-size:26px">Hiding spots</h2>
+    <p class="muted" style="margin:4px 0 0">${S.moving ? '<b style="color:var(--pink)">Tap the map where this present now goes.</b>' : 'Tap the map to add a present there. Tap a pin to edit it.'}</p>
+    <div class="tabs">${Object.keys(FLOORS).map(f=>`<button class="${S.floor===f?'on':''}" data-f="${f}">${FLOORS[f]}</button>`).join('')}</div>
+    ${mapHTML(S.floor, pins, {id:'amap'})}
+    
+  </div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between"><h2 style="font-size:26px;flex:1">Quest order</h2><span class="tag ${nFound===st.length&&st.length?'g':''}">${nFound}/${st.length} found</span></div>
+    <div style="margin-top:8px">${st.length ? st.map((s,i)=>`<div class="stop"><div class="num" style="background:${th(s.theme).c}">${i+1}</div><div class="t"><b>${esc(s.name)}</b><span>${FLOORS[s.floor]||''} · ${esc(th(s.theme).name)}${kindOf(s)==='checkpoint'?' · <b>checkpoint</b>':kindOf(s)==='grand'?' · <b style="color:var(--pink)">GRAND GIFT</b>':''}${s.q?' · question':''}${s.code?' · code':''}${p.found.includes(s.id)?' · <b style="color:var(--grass)">found</b>':''}</span></div><button class="small ghost" data-up="${esc(s.id)}" ${i?'':'disabled'} aria-label="Move up">▲</button><button class="small ghost" data-dn="${esc(s.id)}" ${i<st.length-1?'':'disabled'} aria-label="Move down">▼</button><button class="small" data-ed="${esc(s.id)}" aria-label="Edit">✎</button></div>`).join('') : '<p class="muted">No presents hidden yet. Tap the map above, or load the sample hunt in Setup.</p>'}</div>
+    <div class="stack"><button class="green wide" id="preview">Play it like ${esc(m.kid)}</button></div>
+  </div>
+  <div class="card">
+    <h2 style="font-size:26px">${esc(m.kid)}'s progress</h2>
+    <p class="muted" style="margin:6px 0 0">${nFound} of ${st.length} presents found.</p>
+    ${answers.length ? `<p style="font-weight:900;margin:12px 0 0">What ${esc(m.kid)} told you</p>` + answers.map(s=>`<div class="note"><span class="muted">${esc(s.q)}</span><br>“${esc(p.answers[s.id])}”</div>`).join('') : ''}
+    ${(() => { const nx = st.find(s => !p.found.includes(s.id)); return `<p style="margin:10px 0 0">Next up: <b>${nx ? '#' + (st.indexOf(nx)+1) + ' ' + esc(nx.name) : 'all done!'}</b></p>`; })()}
+    <p class="muted" style="margin:10px 0 0">Testing tools: move his path forward or back. His map and quest update right away on every phone.</p>
+    <div class="row" style="margin-top:10px"><button class="ghost small" id="undo" ${nFound?'':'disabled'}>◀ Undo last find</button><button class="ghost small" id="skip" ${nFound<st.length?'':'disabled'}>Mark next found ▶</button></div>
+    <div class="stack"><button class="ghost small" id="reset">Reset progress (start over)</button></div>
+  </div>
+  <div class="card">
+    <h2 style="font-size:26px">Setup</h2>
+    <label for="mapfile">Replace the ${FLOORS[S.floor]} map (optional photo or screenshot)</label>
+    <input type="file" id="mapfile" accept="image/*">
+    ${S.maps[S.floor] ? `<div class="stack"><button class="ghost small" id="mapclear">Use the built-in floor plan again</button></div>` : ''}
+    <label>Colors</label>
+    ${['Boys','Girls','Neutral'].map(g => `<p class="pgroup">${g}</p><div class="pals">${PALETTES.filter(x => x.group === g).map(x => `<button class="pal ${(m.palette||'teal')===x.id?'on':''}" data-pal="${x.id}"><span class="sw">${[x.bg,x.btn,x.acc,x.pop].map(c=>`<i style="background:${c}"></i>`).join('')}</span>${x.name}</button>`).join('')}</div>`).join('')}
+    <label for="kid">Birthday kid's name</label><input id="kid" value="${esc(m.kid)}">
+    <label for="age">Turning</label><input id="age" type="number" inputmode="numeric" value="${esc(m.age)}">
+    <label for="fin">Final birthday message</label><textarea id="fin">${esc(m.finale)}</textarea>
+    <label for="pinset">Parent PIN</label><input id="pinset" inputmode="numeric" value="${esc(m.pin)}">
+    <div class="stack"><button class="wide" id="saveset">Save setup</button><button class="ghost small" id="sample">Load sample hunt (replaces all stops)</button></div>
+    <p class="muted" style="margin-top:10px">${S.db ? 'Saved online: open this page on the birthday kid\'s phone and progress syncs.' : 'Saved on this phone only.'}</p>
+  </div>`;
+  $('#home').onclick = () => { S.moving = null; go('home'); }; wireMute();
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { S.floor = b.dataset.f; renderAdmin(); });
+  $('#amap').onclick = e => {
+    const pin = e.target.closest('[data-pin]');
+    if (pin && !S.moving) return openSheet(st.find(s => s.id === pin.dataset.pin));
+    const r = $('#amap').getBoundingClientRect();
+    const x = Math.round((e.clientX - r.left) / r.width * 1000) / 10, y = Math.round((e.clientY - r.top) / r.height * 1000) / 10;
+    if (S.moving) { const d = {...S.moving, x, y, floor: S.floor}; S.moving = null; openSheet(d, true); return; }
+    openSheet({id: uid(), name:'', floor:S.floor, x, y, kind:'gift', task:'', theme:'minecraft', type:'choice', q:'', choices:['','','',''], answer:0, clue:'', hint:'', code:'', msg:'', order: (st.at(-1)?.order ?? 0) + 1}, true);
+  };
+  if (!RM) G.from('#amap .pin', {scale:0, duration:.4, stagger:.05, ease:'back.out(3)'});
+  const swap = (id, dir) => { const arr = stops(); const i = arr.findIndex(s => s.id === id), j = i + dir; if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; arr.forEach((s,k) => s.order = k + 1); saveMain({...main(), stops: arr}); };
+  document.querySelectorAll('[data-up]').forEach(b => b.onclick = () => swap(b.dataset.up, -1));
+  document.querySelectorAll('[data-dn]').forEach(b => b.onclick = () => swap(b.dataset.dn, 1));
+  document.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => openSheet(st.find(s => s.id === b.dataset.ed)));
+  $('#preview').onclick = () => go('hunt');
+  $('#undo').onclick = () => {
+    const np = prog(), path = st.filter(s => np.found.includes(s.id)), lastS = path.at(-1); if (!lastS) return;
+    np.found = np.found.filter(id => id !== lastS.id); np.unlocked = np.unlocked.filter(id => id !== lastS.id);
+    if (!st.some(s => kindOf(s) === 'checkpoint' && np.found.includes(s.id)) && kindOf(lastS) === 'checkpoint') np.unlocked = np.unlocked.filter(id => id !== 'grand-intro');
+    saveProg(np); toast('Undid #' + (st.indexOf(lastS)+1) + ' ' + lastS.name); renderAdmin();
+  };
+  $('#skip').onclick = () => {
+    const np = prog(), nx = st.find(s => !np.found.includes(s.id)); if (!nx) return;
+    np.found = [...np.found, nx.id]; np.unlocked = [...new Set([...np.unlocked, nx.id, ...(kindOf(nx) === 'checkpoint' ? ['grand-intro'] : [])])];
+    saveProg(np); toast('Marked #' + (st.indexOf(nx)+1) + ' ' + nx.name + ' as found'); renderAdmin();
+  };
+  confirmBtn('#reset', 'Tap again to erase progress', () => { saveProg({found:[], unlocked:[], answers:{}}); toast('Progress reset. Ready for a fresh hunt!'); renderAdmin(); });
+  confirmBtn('#sample', 'Tap again to replace all stops', () => { saveMain({...main(), stops: SAMPLE.map((s,i) => ({...s, id: 'sample' + (i+1), order: i+1}))}); saveProg({found:[], unlocked:[], answers:{}}); toast('Sample hunt loaded!'); });
+  document.querySelectorAll('[data-pal]').forEach(b => b.onclick = () => { saveMain({...main(), palette: b.dataset.pal}); toast('Colors changed!'); });
+  $('#saveset').onclick = () => { const pin = $('#pinset').value.trim(); if (!/^\d{3,8}$/.test(pin)) return toast('PIN must be 3 to 8 digits'); saveMain({...main(), kid: $('#kid').value.trim() || 'Sam', age: +$('#age').value || 9, finale: $('#fin').value.trim(), pin}); toast('Saved!'); };
+  $('#mapfile').onchange = e => { const f = e.target.files[0]; if (f) uploadMap(f, S.floor); };
+  if ($('#mapclear')) $('#mapclear').onclick = () => { S.maps[S.floor] = ''; write('maps/' + S.floor, {img: ''}); renderAdmin(); };
+}
+function confirmBtn(sel, text, fn){
+  const b = $(sel); if (!b) return; const orig = b.textContent; let armed = false;
+  b.onclick = () => { if (armed) { fn(); return; } armed = true; b.textContent = text; b.classList.add('pink'); setTimeout(() => { armed = false; if (b.isConnected) { b.textContent = orig; b.classList.remove('pink'); } }, 3500); };
+}
+function uploadMap(file, floor){
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => {
+    let w = Math.min(1100, img.width), q = .8, out = '';
+    for (let tries = 0; tries < 6; tries++) {
+      const h = Math.round(img.height * w / img.width), c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0,0,w,h); x.drawImage(img, 0, 0, w, h);
+      out = c.toDataURL('image/jpeg', q);
+      if (out.length < 230000) break;
+      w = Math.round(w * .82); q = Math.max(.5, q - .08);
+    }
+    URL.revokeObjectURL(url);
+    if (out.length >= 250000) return toast('That picture is too big. Try a cropped screenshot.');
+    S.maps[floor] = out; write('maps/' + floor, {img: out}); toast('Map saved! Now tap to place presents.'); renderAdmin();
+  };
+  img.onerror = () => toast('Could not read that picture.');
+  img.src = url;
+}
+function openSheet(s, isNew){
+  const d = JSON.parse(JSON.stringify(s)); d.choices = [...(d.choices||[]), '', '', '', ''].slice(0,4);
+  const v = document.createElement('div'); v.className = 'veil';
+  const exists = (main().stops||[]).some(x => x.id === d.id);
+  v.innerHTML = `<div class="sheet">
+    <div class="row"><h3 style="flex:1">${exists?'Edit present':'New present'}</h3><button class="ghost small" id="sx" style="flex:0 0 auto">Close</button></div>
+    <p class="muted" style="margin:4px 0 0">${FLOORS[d.floor]} · spot at ${d.x}%, ${d.y}%</p>
+    <label for="f-name">Where is it hidden? (only you see this)</label><input id="f-name" value="${esc(d.name)}" placeholder="Under the couch">
+    <label for="f-kind">What is here?</label><select id="f-kind"><option value="gift" ${kindOf(d)==='gift'?'selected':''}>A present</option><option value="checkpoint" ${kindOf(d)==='checkpoint'?'selected':''}>Grand Quest checkpoint (no present, he collects a crystal)</option><option value="grand" ${kindOf(d)==='grand'?'selected':''}>The GRAND GIFT</option></select>
+    <label for="f-theme">World</label><select id="f-theme">${Object.entries(THEMES).map(([k,t])=>`<option value="${k}" ${d.theme===k?'selected':''}>${t.name}</option>`).join('')}</select>
+    <label for="f-qtype">Question before the clue</label><select id="f-qtype"><option value="choice" ${d.type==='choice'&&d.q!==undefined?'selected':''}>Multiple choice</option><option value="none" ${d.type==='none'?'selected':''}>No question</option></select>
+    <div id="qbox"><label for="f-q">Question</label><input id="f-q" value="${esc(d.q||'')}" placeholder="What type is Pikachu?">
+      <div id="cbox"><label>Answers (pick the right one)</label>${d.choices.map((c,i)=>`<div class="ch"><input type="radio" name="ans" value="${i}" ${+d.answer===i?'checked':''} aria-label="Correct answer ${i+1}"><input id="f-c${i}" value="${esc(c)}" placeholder="Answer ${i+1}${i>1?' (optional)':''}"></div>`).join('')}</div></div>
+    <label for="f-clue">Clue that leads to this spot</label><textarea id="f-clue" placeholder="Where the family flops for movie night…">${esc(d.clue)}</textarea>
+    <label for="f-hint">Hint (if he gets stuck)</label><input id="f-hint" value="${esc(d.hint||'')}">
+    <label for="f-msg">Message when he finds it</label><input id="f-msg" value="${esc(d.msg||'')}" placeholder="You caught it!">
+    <label for="f-task">Silly mission (optional)</label><input id="f-task" value="${esc(d.task||'')}" placeholder="Hop like a bunny 10 times!">
+    <label for="f-code">Secret code or letter on a sticky note (optional)</label><input id="f-code" value="${esc(d.code||'')}" placeholder="Leave empty for no code">
+    <div class="stack"><button class="green wide" id="ssave">Save present</button><button class="ghost small" id="smove">Move the pin on the map</button>${exists?'<button class="ghost small" id="sdel">Delete this present</button>':''}</div>
+  </div>`;
+  document.body.appendChild(v);
+  if (!RM) G.from(v.querySelector('.sheet'), {y:400, duration:.45, ease:'power3.out'});
+  const sync = () => { const t = v.querySelector('#f-qtype').value; v.querySelector('#qbox').hidden = t === 'none'; v.querySelector('#cbox').hidden = t !== 'choice'; };
+  v.querySelector('#f-qtype').onchange = sync; sync();
+  const read = () => {
+    const t = v.querySelector('#f-qtype').value;
+    const r = {...d, name: v.querySelector('#f-name').value.trim() || 'Hiding spot', theme: v.querySelector('#f-theme').value, kind: v.querySelector('#f-kind').value, task: v.querySelector('#f-task').value.trim(), type: t,
+      q: t === 'none' ? '' : v.querySelector('#f-q').value.trim(), choices: [0,1,2,3].map(i => v.querySelector('#f-c'+i).value.trim()),
+      answer: +(v.querySelector('input[name=ans]:checked')?.value || 0), clue: v.querySelector('#f-clue').value.trim(),
+      hint: v.querySelector('#f-hint').value.trim(), msg: v.querySelector('#f-msg').value.trim(), code: v.querySelector('#f-code').value.trim()};
+    if (t === 'none') r.q = '';
+    return r;
+  };
+  const close = () => v.remove();
+  v.querySelector('#sx').onclick = () => { S.moving = null; close(); renderAdmin(); };
+  v.querySelector('#ssave').onclick = () => {
+    const r = read();
+    if (!r.clue) return toast('Add a clue so he knows where to look');
+    if (r.type !== 'none' && !r.q) return toast('Add the question, or choose "No question"');
+    if (r.type === 'choice' && !r.choices[r.answer]) return toast('The correct answer box is empty');
+    const all = (main().stops||[]).filter(x => x.id !== r.id); all.push(r);
+    close(); saveMain({...main(), stops: all}); toast('Saved!');
+  };
+  v.querySelector('#smove').onclick = () => { S.moving = read(); close(); renderAdmin(); window.scrollTo({top:0, behavior:'smooth'}); };
+  if (v.querySelector('#sdel')) { const b = v.querySelector('#sdel'); let armed = false; b.onclick = () => { if (!armed) { armed = true; b.textContent = 'Tap again to delete'; b.classList.add('pink'); return; } close(); saveMain({...main(), stops: (main().stops||[]).filter(x => x.id !== d.id)}); toast('Deleted'); }; }
+}
+
+boot();
+}
+</script>
+
+</body>
+</html>
